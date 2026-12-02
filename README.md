@@ -70,6 +70,17 @@ Instagram → Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia
 | `POST /api/forget` | Usuwa dane porównania i linki danej przeglądarki (RODO art. 17) |
 | `GET /api/health` | Stan serwera |
 
+## Panel administratora
+
+Ustaw `ADMIN_PASSWORD` (długie, losowe hasło) i wejdź na `/admin`. Panel pokazuje anonimowe statystyki z wybranego okresu (dziś, 7 dni, 30 dni, rok):
+- unikalnych odwiedzających i wyświetlenia;
+- wgrane pliki i konwersję;
+- platformę, urządzenia i skąd ludzie przychodzą;
+- jak często włączane są opcje i średnią wielkość próbki;
+- listę utworzonych linków z możliwością usunięcia.
+
+Celowo **nie pokazuje, kim są użytkownicy**: serwer nie zapisuje adresów IP ani nazw kont. Unikalni odwiedzający są liczeni skrótem z dzienną losową solą trzymaną tylko w pamięci, jak w Plausible. Po 10 błędnych hasłach z jednego IP logowanie jest blokowane na godzinę.
+
 ## Konfiguracja
 
 | Zmienna | Domyślnie | Opis |
@@ -79,6 +90,7 @@ Instagram → Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia
 | `MIN_COMPARE` | `20` | Od ilu osób pokazywać „Ty vs reszta” |
 | `OEMBED_CONCURRENCY` | `8` | Równoległe zapytania do TikToka |
 | `TRUST_PROXY` | (brak) | Ustaw `1` za reverse proxy (IP z `X-Forwarded-For`) |
+| `ADMIN_PASSWORD` | (brak) | Hasło do panelu `/admin`. Bez niego panel jest wyłączony (404). |
 | `CONTROLLER_NAME` | (brak) | **Wymagane (RODO):** administrator danych w polityce prywatności |
 | `CONTACT_EMAIL` | (brak) | **Wymagane (RODO):** kontakt w sprawach danych |
 | `COMPARE_RETENTION_DAYS` | `400` | Po ilu dniach kasować dane porównań |

@@ -220,6 +220,48 @@ function readBody(req, max) {
     req.on('error', rej);
   });
 }
+/* ---------- anonimowe statystyki dla panelu administratora ----------
+   Zapisujemy wyłącznie zagregowane liczniki dzienne. Unikalnych odwiedzających liczymy
+   jak Plausible: skrót z (losowa sól dnia + IP + przeglądarka), trzymany tylko w pamięci;
+   sól i zbiór skrótów są wyrzucane o północy, więc nie da się nikogo rozpoznać ani śledzić. */
+const STATS_F = path.join(DATA, 'stats.json');
+const stats = loadJSON(STATS_F, { days: {} });
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const today = () => new Date().toISOString().slice(0, 10);
+let saltDay = '', salt = '', seen = new Set();
+function day() {
+  const d = today();
+  if (d !== saltDay) { saltDay = d; salt = crypto.randomBytes(16).toString('hex'); seen = new Set(); }
+  return (stats.days[d] ||= { views: 0, visitors: 0, mobile: 0, desktop: 0, refs: {}, starts: 0, tiktok: 0, instagram: 0, enrich: 0, compare: 0, sampleSum: 0, oembed: 0, compareSaved: 0, shares: 0, shareViews: 0, forgets: 0 });
+}
+function bump(field, n = 1) { const d = day(); d[field] = (d[field] || 0) + n; saveLater(STATS_F, () => stats); }
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|headless/i;
+function countVisit(req, host) {
+  const ua = String(req.headers['user-agent'] || '');
+  if (!ua || BOT.test(ua)) return;
+  const d = day(); d.views++;
+  const h = crypto.createHash('sha256').update(salt + ipOf(req) + ua).digest('base64').slice(0, 16);
+  if (!seen.has(h)) {
+    seen.add(h); d.visitors++;
+    d[/Mobi|Android|iPhone|iPad/i.test(ua) ? 'mobile' : 'desktop']++;
+    let ref = ''; try { ref = new URL(String(req.headers.referer || '')).hostname.replace(/^www\./, ''); } catch {}
+    if (ref && ref !== host && Object.keys(d.refs).length < 200) d.refs[ref] = (d.refs[ref] || 0) + 1;
+  }
+  saveLater(STATS_F, () => stats);
+}
+// porównanie haseł w stałym czasie
+const pwOk = given => ADMIN_PASSWORD && given && crypto.timingSafeEqual(crypto.createHash('sha256').update(String(given)).digest(), crypto.createHash('sha256').update(ADMIN_PASSWORD).digest());
+async function adminData() {
+  const dir = path.join(DATA, 'shares'), list = [];
+  for (const f of await fsp.readdir(dir).catch(() => [])) {
+    const r = loadJSON(path.join(dir, f), null);
+    if (r) list.push({ id: f.replace(/\.json$/, ''), t: r.t, platform: r.platform, year: r.year, watch: r.watch, persona: r.persona?.name || '', creator: r.topCreator || '' });
+  }
+  list.sort((a, b) => b.t - a.t);
+  const days = Object.keys(stats.days).sort().slice(-365).map(k => ({ date: k, ...stats.days[k] }));
+  return { days, storage: { videosCached: cache.size, compareEntries: Object.keys(subs).length, shares: list.length }, recentShares: list.slice(0, 50) };
+}
+
 const ipOf = req => (process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '?';
 
 const server = http.createServer(async (req, res) => {
@@ -234,11 +276,13 @@ const server = http.createServer(async (req, res) => {
       if (!allow(ip, 'oe', uncached, 8000)) return send(res, 429, { error: 'Za dużo zapytań, spróbuj za godzinę.' });
       const out = {};
       await Promise.all(items.map(async x => { out[x.id] = await resolveVideo(x.id, x.link); }));
+      if (uncached) bump('oembed', uncached);
       return send(res, 200, { results: out });
     }
     if (req.method === 'POST' && url.pathname === '/api/compare') {
       if (!allow(ip, 'cmp', 1, 60)) return send(res, 429, { error: 'Za dużo zapytań.' });
-      return send(res, 200, compare(await readBody(req, 8e3)));
+      const result = compare(await readBody(req, 8e3)); bump('compareSaved');
+      return send(res, 200, result);
     }
     if (req.method === 'POST' && url.pathname === '/api/share') {
       if (!allow(ip, 'sh', 1, 30)) return send(res, 429, { error: 'Za dużo zapytań.' });
@@ -247,6 +291,7 @@ const server = http.createServer(async (req, res) => {
       const deleteKey = crypto.randomBytes(18).toString('base64url');   // zostaje tylko w przeglądarce autora
       s.delHash = sha(deleteKey);
       await fsp.writeFile(path.join(DATA, 'shares', id + '.json'), JSON.stringify(s));
+      bump('shares');
       return send(res, 200, { id, url: `/w/${id}`, deleteKey });
     }
     // RODO art. 17: usunięcie wszystkiego, co ta przeglądarka zostawiła na serwerze
@@ -266,6 +311,7 @@ const server = http.createServer(async (req, res) => {
         const f = path.join(DATA, 'shares', id + '.json'), rec = loadJSON(f, null);
         if (rec && rec.delHash && rec.delHash === sha(key)) { await fsp.unlink(f).catch(() => {}); shares++; }
       }
+      bump('forgets');
       return send(res, 200, { ok: true, compare, shares });
     }
     if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, cached: cache.size, submissions: Object.keys(subs).length });
@@ -274,7 +320,42 @@ const server = http.createServer(async (req, res) => {
       if (!SHARE_ID.test(id)) return send(res, 404, 'Nie ma takiej strony', 'text/plain; charset=utf-8');
       const s = loadJSON(path.join(DATA, 'shares', id + '.json'), null);
       if (!s) return send(res, 404, 'Nie ma takiej strony', 'text/plain; charset=utf-8');
+      if (!BOT.test(String(req.headers['user-agent'] || ''))) bump('shareViews');
       return send(res, 200, sharePage(id, s), TYPES['.html']);
+    }
+    // anonimowe zdarzenie „start”: platforma i wybrane opcje, bez żadnych identyfikatorów
+    if (req.method === 'POST' && url.pathname === '/api/event') {
+      if (!allow(ip, 'ev', 1, 60)) return send(res, 204, '');
+      const b = await readBody(req, 2e3);
+      if (b.type === 'start') {
+        bump('starts'); bump(b.platform === 'instagram' ? 'instagram' : 'tiktok');
+        if (b.enrich) { bump('enrich'); bump('sampleSum', Math.min(3000, Math.max(0, Number(b.sample) || 0))); }
+        if (b.compare) bump('compare');
+      }
+      return send(res, 204, '');
+    }
+    /* ---------- panel administratora (działa tylko z ustawionym ADMIN_PASSWORD) ---------- */
+    if (url.pathname === '/admin' || url.pathname === '/admin.html') {
+      if (!ADMIN_PASSWORD) return send(res, 404, 'not found', 'text/plain');
+      const html = await fsp.readFile(path.join(__dirname, 'admin', 'admin.html'));
+      res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...SEC });
+      return res.end(html);
+    }
+    if (req.method === 'POST' && url.pathname.startsWith('/api/admin/')) {
+      if (!ADMIN_PASSWORD) return send(res, 404, { error: 'not found' });
+      const pw = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      if (!pwOk(pw)) {
+        if (!allow(ip, 'adm', 1, 10)) return send(res, 429, { error: 'Za dużo nieudanych prób. Spróbuj za godzinę.' });
+        return send(res, 401, { error: 'Złe hasło.' });
+      }
+      if (url.pathname === '/api/admin/stats') return send(res, 200, await adminData());
+      if (url.pathname === '/api/admin/delete-share') {
+        const id = String((await readBody(req, 1e3)).id || '');
+        if (!SHARE_ID.test(id)) return send(res, 400, { error: 'Złe id.' });
+        await fsp.unlink(path.join(DATA, 'shares', id + '.json')).catch(() => {});
+        return send(res, 200, { ok: true });
+      }
+      return send(res, 404, { error: 'not found' });
     }
     if (req.method === 'GET' && url.pathname === '/privacy.html') {
       const tpl = await fsp.readFile(path.join(PUB, 'privacy.html'), 'utf8');
@@ -284,6 +365,7 @@ const server = http.createServer(async (req, res) => {
         .replaceAll('{{COMPARE_DAYS}}', String(COMPARE_RETENTION_DAYS)).replaceAll('{{SHARE_DAYS}}', String(SHARE_RETENTION_DAYS)), TYPES['.html']);
     }
     if (req.method === 'GET' || req.method === 'HEAD') {
+      if (url.pathname === '/' || url.pathname === '/index.html') countVisit(req, String(req.headers.host || '').split(':')[0].replace(/^www\./, ''));
       const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
       const file = path.normalize(path.join(PUB, rel));
       if (!file.startsWith(PUB + path.sep)) return send(res, 403, 'forbidden', 'text/plain');
@@ -304,6 +386,8 @@ async function prune() {
   let n = 0;
   for (const [k, r] of Object.entries(subs)) if (now - (r.t || 0) > COMPARE_RETENTION_DAYS * 864e5) { delete subs[k]; n++; }
   if (n) saveLater(SUB_F, () => subs);
+  const cutoff = new Date(now - 730 * 864e5).toISOString().slice(0, 10);
+  for (const k of Object.keys(stats.days)) if (k < cutoff) delete stats.days[k];
   const dir = path.join(DATA, 'shares');
   for (const f of await fsp.readdir(dir).catch(() => [])) {
     const rec = loadJSON(path.join(dir, f), null);

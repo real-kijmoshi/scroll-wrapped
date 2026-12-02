@@ -119,7 +119,13 @@ function updateSample(){
 $('#sampleN').value = localStorage.getItem('sw_sample') || 500;
 $('#sampleN').oninput = updateSample;
 $('#enrichChk').onchange = updateSample;
-$('#goBtn').onclick = () => { Sound.unlock(); prepare(YEARS[0]); };
+$('#goBtn').onclick = () => {
+  Sound.unlock();
+  // anonimowy licznik dla statystyk: tylko platforma i wybrane opcje, bez identyfikatorów
+  if (API) fetch('/api/event', {method:'POST', keepalive:true, headers:{'content-type':'application/json'}, body:JSON.stringify({
+    type:'start', platform:DATA.platform || 'tiktok', enrich:$('#enrichChk').checked, compare:$('#cmpChk').checked, sample:sampleSize()})}).catch(() => {});
+  prepare(YEARS[0]);
+};
 $('#cancelBtn').onclick = () => { DATA = null; $('#setup').classList.add('hidden'); $('#drop').classList.remove('hidden'); fileIn.value = ''; };
 
 /* ---------- strona startowa ---------- */

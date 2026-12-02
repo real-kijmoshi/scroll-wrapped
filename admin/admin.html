@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel · Scroll Wrapped</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/fonts.css">
+<style>
+:root{--bg:#f4efe6;--ink:#0b0b0f;--muted:#5b5a57;--line:rgba(11,11,15,.14);--bar:#2a2aff;--bar-hover:#0b0b8f;--surface:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:15px}
+.page{max-width:1100px;margin:0 auto;padding:0 24px 60px}
+.head{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid var(--ink);gap:16px;flex-wrap:wrap}
+.head b{font-size:17px}
+.mono{font-family:"Space Mono",monospace;font-size:12px;color:var(--muted)}
+button,select{font:inherit}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.ghost{background:none;border:0;text-decoration:underline;cursor:pointer;color:var(--muted)}
+.login{max-width:360px;margin:16vh auto 0;padding:0 24px}
+.login h1{font-size:34px;letter-spacing:-.04em;margin-bottom:16px}
+.login input{width:100%;padding:12px;border:1px solid var(--ink);border-radius:6px;font:inherit;background:#fff}
+.login button{margin-top:10px;width:100%;padding:12px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
+#loginErr{color:#b00020;margin-top:10px;min-height:1.3em}
+h2{font-size:20px;letter-spacing:-.02em;margin:34px 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.tile .v{font-size:32px;font-weight:800;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--muted);font-size:13px;margin-top:4px}
+.tile .s{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted);margin-top:6px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.charts{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;position:relative}
+.card h3{font-size:15px;margin-bottom:2px}
+.card .sub{color:var(--muted);font-size:12px;margin-bottom:10px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg.chart .grid{stroke:var(--line);stroke-width:1}
+svg.chart .axis{font-family:"Space Mono",monospace;font-size:10px;fill:var(--muted)}
+svg.chart .bar{fill:var(--bar)}
+svg.chart .hit{fill:transparent;cursor:default}
+svg.chart g.col:hover .bar{fill:var(--bar-hover)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:6px;font-size:12px;white-space:nowrap;transform:translate(-50%,-110%);display:none;font-variant-numeric:tabular-nums}
+details.table{margin-top:10px}
+details.table summary{cursor:pointer;color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px 7px 0;border-top:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right}
+.breaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:9px 0;font-size:14px}
+.row .track{grid-column:1/-1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+.row .track i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.row .num{font-variant-numeric:tabular-nums;color:var(--muted)}
+.del{background:none;border:1px solid #b00020;color:#b00020;border-radius:5px;padding:3px 8px;cursor:pointer;font-size:12px}
+.note{color:var(--muted);font-size:13px;line-height:1.5;margin-top:30px;max-width:60em}
+.empty{color:var(--muted);font-size:13px;padding:8px 0}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login">
+  <h1>Panel</h1>
+  <form id="loginForm"><input type="password" id="pw" placeholder="Hasło administratora" autocomplete="current-password" required><button>Zaloguj</button></form>
+  <div id="loginErr" role="alert"></div>
+</div>
+
+<div id="dash" class="page" hidden>
+  <header class="head">
+    <b>scroll wrapped · panel</b>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <div class="seg" role="group" aria-label="Zakres">
+        <button data-range="1">Dziś</button><button data-range="7">7 dni</button><button data-range="30" aria-pressed="true">30 dni</button><button data-range="365">Rok</button>
+      </div>
+      <span class="mono" id="updated"></span>
+      <button class="ghost" id="refresh">odśwież</button>
+      <button class="ghost" id="logout">wyloguj</button>
+    </div>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Dzień po dniu</h2>
+  <div class="charts">
+    <div class="card"><h3>Unikalni odwiedzający</h3><div class="sub">na dzień</div><div class="chartbox" id="chVisitors"></div></div>
+    <div class="card"><h3>Wgrane pliki</h3><div class="sub">kliknięcia „Pokaż mój rok” na dzień</div><div class="chartbox" id="chStarts"></div></div>
+  </div>
+
+  <h2>Z czego korzystają</h2>
+  <div class="breaks">
+    <div class="card"><h3>Platforma</h3><div id="bPlatform"></div></div>
+    <div class="card"><h3>Opcje (odsetek startów)</h3><div id="bOptions"></div></div>
+    <div class="card"><h3>Urządzenie</h3><div id="bDevice"></div></div>
+    <div class="card"><h3>Skąd przychodzą</h3><div id="bRefs"></div></div>
+  </div>
+
+  <h2>Linki do udostępnienia</h2>
+  <div class="card"><div class="sub" id="sharesSub"></div><div id="shares"></div></div>
+
+  <p class="note">Panel pokazuje wyłącznie zagregowane, anonimowe liczby. Serwer nie zapisuje adresów IP, nazw kont ani zawartości plików, więc nie da się tu zobaczyć, kim są konkretne osoby. Tak to obiecuje polityka prywatności. Unikalni odwiedzający są liczeni na podstawie skrótu z dzienną losową solą, który znika o północy. Ta sama osoba odwiedzająca stronę w dwa różne dni liczy się dwa razy w sumie z kilku dni.</p>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n || 0).toLocaleString('pl-PL');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let PW = sessionStorage.getItem('sw_admin') || '', DATA = null, RANGE = 30;
+
+async function api(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'authorization':'Bearer ' + PW, 'content-type':'application/json'}, body:JSON.stringify(body || {})});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Błąd ' + r.status), {status:r.status});
+  return j;
+}
+async function load(){
+  try {
+    DATA = await api('/api/admin/stats');
+    $('#loginView').hidden = true; $('#dash').hidden = false;
+    $('#updated').textContent = 'stan na ' + new Date().toLocaleTimeString('pl-PL', {hour:'2-digit', minute:'2-digit'});
+    render();
+  } catch (e){
+    if (e.status === 401 || e.status === 429){ sessionStorage.removeItem('sw_admin'); PW = ''; $('#dash').hidden = true; $('#loginView').hidden = false; $('#loginErr').textContent = e.message; }
+    else $('#loginErr').textContent = e.message;
+  }
+}
+$('#loginForm').onsubmit = e => { e.preventDefault(); PW = $('#pw').value; sessionStorage.setItem('sw_admin', PW); load(); };
+$('#logout').onclick = () => { sessionStorage.removeItem('sw_admin'); location.reload(); };
+$('#refresh').onclick = load;
+document.querySelectorAll('[data-range]').forEach(b => b.onclick = () => {
+  RANGE = Number(b.dataset.range);
+  document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  render();
+});
+
+// ostatnie N dni, z zerami dla dni bez ruchu
+function series(){
+  const by = Object.fromEntries(DATA.days.map(d => [d.date, d])), out = [];
+  for (let i = RANGE - 1; i >= 0; i--){
+    const k = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+    out.push({date:k, ...(by[k] || {})});
+  }
+  return out;
+}
+const sum = (rows, f) => rows.reduce((a, r) => a + (r[f] || 0), 0);
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+
+function render(){
+  const rows = series(), prevRows = (() => {
+    const by = Object.fromEntries(DATA.days.map(d => [d.date, d])), out = [];
+    for (let i = 2 * RANGE - 1; i >= RANGE; i--){ const k = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); out.push(by[k] || {}); }
+    return out;
+  })();
+  const V = sum(rows, 'visitors'), S = sum(rows, 'starts');
+  const delta = f => { const a = sum(rows, f), b = sum(prevRows, f); if (!b) return ''; const d = Math.round((a - b) / b * 100); return `${d >= 0 ? '+' : ''}${d}% vs poprzedni okres`; };
+  const tiles = [
+    ['Unikalni odwiedzający', fmt(V), delta('visitors')],
+    ['Wyświetlenia strony', fmt(sum(rows, 'views')), delta('views')],
+    ['Wgrane pliki', fmt(S), delta('starts')],
+    ['Konwersja', pct(S, V), 'wgrane pliki / odwiedzający'],
+    ['Utworzone linki', fmt(sum(rows, 'shares')), `${fmt(sum(rows, 'shareViews'))} wyświetleń linków`],
+    ['Wyniki w porównaniu', fmt(DATA.storage.compareEntries), 'łącznie na serwerze'],
+  ];
+  $('#tiles').innerHTML = tiles.map(([l, v, s]) => `<div class="tile"><div class="v">${v}</div><div class="l">${l}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`).join('');
+
+  barChart($('#chVisitors'), rows, 'visitors', 'odwiedzających');
+  barChart($('#chStarts'), rows, 'starts', 'wgranych plików');
+
+  const breakdown = (el, items) => {
+    const max = Math.max(1, ...items.map(x => x[1]));
+    el.innerHTML = items.some(x => x[1]) ? items.map(([l, n, extra]) => `<div class="row"><span>${esc(l)}</span><span class="num">${extra ?? fmt(n)}</span><div class="track"><i style="width:${n / max * 100}%"></i></div></div>`).join('') : '<div class="empty">Brak danych w tym okresie.</div>';
+  };
+  breakdown($('#bPlatform'), [['TikTok', sum(rows, 'tiktok')], ['Instagram', sum(rows, 'instagram')]]);
+  const en = sum(rows, 'enrich'), cp = sum(rows, 'compare');
+  breakdown($('#bOptions'), [
+    ['Rozpoznawanie twórców', en, `${pct(en, S)} · śr. ${fmt(en ? sum(rows, 'sampleSum') / en : 0)} filmów`],
+    ['Porównanie z innymi', cp, pct(cp, S)],
+  ]);
+  breakdown($('#bDevice'), [['Telefon', sum(rows, 'mobile')], ['Komputer', sum(rows, 'desktop')]]);
+  const refs = {}; rows.forEach(r => Object.entries(r.refs || {}).forEach(([h, n]) => refs[h] = (refs[h] || 0) + n));
+  const direct = V - Object.values(refs).reduce((a, b) => a + b, 0);
+  breakdown($('#bRefs'), [['Wejścia bezpośrednie', Math.max(0, direct)], ...Object.entries(refs).sort((a, b) => b[1] - a[1]).slice(0, 8)]);
+
+  const sh = DATA.recentShares;
+  $('#sharesSub').textContent = `${fmt(DATA.storage.shares)} aktywnych linków · ${fmt(DATA.storage.videosCached)} filmów w pamięci podręcznej`;
+  $('#shares').innerHTML = sh.length ? `<table><thead><tr><th>Utworzono</th><th>Platforma</th><th class="n">Filmy</th><th>Typ</th><th>Twórca nr 1</th><th></th></tr></thead><tbody>${sh.map(x => `
+    <tr><td>${new Date(x.t).toLocaleString('pl-PL', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}</td><td>${x.platform === 'instagram' ? 'Instagram' : 'TikTok'}</td><td class="n">${fmt(x.watch)}</td><td>${esc(x.persona)}</td><td>${x.creator ? '@' + esc(x.creator) : '–'}</td>
+    <td style="text-align:right;white-space:nowrap"><a href="/w/${esc(x.id)}" target="_blank" rel="noopener">otwórz</a> &nbsp;<button class="del" data-id="${esc(x.id)}">usuń</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nikt jeszcze nie utworzył linku.</div>';
+  document.querySelectorAll('.del').forEach(b => b.onclick = async () => {
+    if (!confirm('Usunąć ten link? Strona przestanie działać.')) return;
+    try { await api('/api/admin/delete-share', {id:b.dataset.id}); load(); } catch (e){ alert(e.message); }
+  });
+}
+
+// prosty wykres słupkowy: jedna seria, oś od zera, podpowiedź po najechaniu, tabela z danymi
+function barChart(box, rows, field, unit){
+  const W = 520, H = 190, padL = 34, padB = 22, padT = 8, n = rows.length;
+  const max = Math.max(1, ...rows.map(r => r[field] || 0));
+  const step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step;
+  const y = v => padT + (H - padT - padB) * (1 - v / top);
+  const bw = (W - padL) / n, gap = Math.min(2, bw * .25), w = Math.max(1, bw - gap);
+  const ticks = [0, top / 2, top];
+  const label = d => new Date(d + 'T12:00:00').toLocaleDateString('pl-PL', {day:'numeric', month:'short'});
+  const every = Math.ceil(n / 6);
+  let svg = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${unit} na dzień">`;
+  svg += ticks.map(t => `<line class="grid" x1="${padL}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${padL - 6}" y="${y(t) + 3}" text-anchor="end">${fmt(t)}</text>`).join('');
+  rows.forEach((r, i) => {
+    const v = r[field] || 0, x = padL + i * bw + gap / 2, h = H - padB - y(v);
+    const rr = Math.min(4, w / 2, h);
+    const path = h > 0 ? `M${x},${H - padB} V${y(v) + rr} Q${x},${y(v)} ${x + rr},${y(v)} H${x + w - rr} Q${x + w},${y(v)} ${x + w},${y(v) + rr} V${H - padB} Z` : '';
+    svg += `<g class="col" data-i="${i}">${path ? `<path class="bar" d="${path}"/>` : ''}<rect class="hit" x="${padL + i * bw}" y="${padT}" width="${bw}" height="${H - padT - padB}"/></g>`;
+    if (i % every === 0 || i === n - 1) svg += `<text class="axis" x="${x + w / 2}" y="${H - 6}" text-anchor="middle">${label(r.date)}</text>`;
+  });
+  svg += '</svg>';
+  box.innerHTML = svg + `<div class="tip"></div><details class="table"><summary>pokaż dane w tabeli</summary><table><thead><tr><th>Dzień</th><th class="n">${unit}</th></tr></thead><tbody>${rows.slice().reverse().map(r => `<tr><td>${label(r.date)}</td><td class="n">${fmt(r[field])}</td></tr>`).join('')}</tbody></table></details>`;
+  const tip = box.querySelector('.tip'), s = box.querySelector('svg');
+  s.querySelectorAll('.col').forEach(g => {
+    g.addEventListener('pointerenter', () => {
+      const r = rows[g.dataset.i], b = g.querySelector('.hit').getBoundingClientRect(), c = box.getBoundingClientRect();
+      tip.innerHTML = `<b>${fmt(r[field])}</b> ${unit} · ${label(r.date)}`;
+      tip.style.left = (b.left - c.left + b.width / 2) + 'px'; tip.style.top = (s.getBoundingClientRect().top - c.top + 20) + 'px'; tip.style.display = 'block';
+    });
+    g.addEventListener('pointerleave', () => tip.style.display = 'none');
+  });
+}
+
+if (PW) load();
+</script>
+</body>
+</html>

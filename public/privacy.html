@@ -32,7 +32,7 @@ button{font:inherit;font-weight:700;border:0;background:#0b0b0f;color:#f4efe6;pa
   <header class="head"><b>scroll wrapped</b><a href="./">← wróć</a></header>
 
   <h1>Polityka prywatności</h1>
-  <p class="meta">Obowiązuje od 2 grudnia 2026</p>
+  <p class="meta">Obowiązuje od 2 grudnia 2026 · wersja 2</p>
 
   <p>Scroll Wrapped liczy podsumowanie roku z eksportu danych, który pobierasz z TikToka (lub Instagrama). Najważniejsze w skrócie: <b>plik nie opuszcza Twojej przeglądarki</b>. Serwer dostaje cokolwiek tylko wtedy, gdy sam(a) włączysz jedną z opcjonalnych funkcji opisanych niżej. Nie używamy ciasteczek, narzędzi analitycznych, reklam ani zewnętrznych skryptów i fontów.</p>
 
@@ -51,7 +51,10 @@ button{font:inherit;font-weight:700;border:0;background:#0b0b0f;color:#f4efe6;pa
     <tr><td>Link do udostępnienia</td><td>Podsumowanie: liczby, top twórcy, temat roku, typ scrollera. <b>Bez</b> nazwy konta, wiadomości, osób z czatów i wyszukiwań.</td><td>Publiczna strona pod losowym adresem, którą możesz komuś wysłać. Strony nie są indeksowane w wyszukiwarkach.</td><td>{{SHARE_DAYS}} dni albo do usunięcia przez Ciebie.</td></tr>
   </table>
 
-  <h2>4. Pamięć przeglądarki (localStorage)</h2>
+  <h2>4. Anonimowe statystyki odwiedzin</h2>
+  <p>Żeby wiedzieć, ile osób korzysta z serwisu, liczymy wyłącznie zbiorcze liczby dzienne: wyświetlenia strony, liczbę unikalnych odwiedzających, rodzaj urządzenia (telefon lub komputer), domenę strony, z której ktoś przyszedł, oraz to, ile osób wgrało plik, z której platformy i które opcje włączyło (bez treści i wyników). Unikalnych odwiedzających liczymy, tworząc w pamięci serwera skrót z adresu IP i nazwy przeglądarki z losową „solą”, która jest zmieniana i usuwana każdej doby. Skróty nie są zapisywane na dysku, a po północy nie da się ich z nikim powiązać. Nie używamy przy tym ciasteczek ani niczego nie zapisujemy na Twoim urządzeniu. Podstawą jest nasz prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO) w zrozumieniu, jak używany jest serwis. Liczby zbiorcze przechowujemy do 2 lat.</p>
+
+  <h2>5. Pamięć przeglądarki (localStorage)</h2>
   <p>Nie używamy ciasteczek. W pamięci przeglądarki zapisujemy tylko:</p>
   <ul>
     <li><code>sw_muted</code>, <code>sw_sample</code>: Twoje ustawienia (wyciszenie, wybrana liczba filmów). Niezbędne do działania funkcji, o które prosisz.</li>
@@ -59,12 +62,12 @@ button{font:inherit;font-weight:700;border:0;background:#0b0b0f;color:#f4efe6;pa
     <li><code>sw_shares</code>: klucze do usuwania Twoich linków. Powstają tylko, gdy utworzysz link.</li>
   </ul>
 
-  <h2>5. Odbiorcy i przekazywanie poza EOG</h2>
+  <h2>6. Odbiorcy i przekazywanie poza EOG</h2>
   <p>Twoich danych nie sprzedajemy ani nie udostępniamy nikomu. Serwer wysyła do TikToka (TikTok Pte. Ltd. i podmioty powiązane, także poza EOG) wyłącznie numery publicznych filmów, bez danych, które pozwalają Cię zidentyfikować. Serwis działa na infrastrukturze dostawcy hostingu, który technicznie może przetwarzać adresy IP w logach sieciowych jako podmiot przetwarzający.</p>
 
-  <h2>6. Twoje prawa</h2>
+  <h2>7. Twoje prawa</h2>
   <p>Masz prawo do dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia oraz do wycofania zgody w dowolnym momencie (bez wpływu na zgodność z prawem przetwarzania przed jej wycofaniem). Masz też prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa, uodo.gov.pl).</p>
-  <p>Ponieważ nie znamy Twojej tożsamości, najprostszy sposób na usunięcie danych to przycisk poniżej. Działa z tej samej przeglądarki, z której korzystałeś(-aś) z serwisu. W innych sprawach napisz na adres z punktu 1.</p>
+  <p>Ponieważ nie znamy Twojej tożsamości, najprostszy sposób na usunięcie danych to przycisk poniżej. Działa z tej samej przeglądarki, z której korzystałeś(-aś) z serwisu. W innych sprawach napisz na adres z punktu 1. Prawo sprzeciwu wobec anonimowych statystyk z punktu 4 przysługuje Ci zawsze, ale ponieważ nie przechowujemy niczego, co pozwala Cię rozpoznać, nie jesteśmy w stanie wskazać Twoich danych w liczbach zbiorczych.</p>
   <div class="box">
     <b>Usuń moje dane z serwera</b>
     <p style="margin:6px 0 0;font-size:14px">Usuwa Twój wynik z porównań i wszystkie linki utworzone w tej przeglądarce, a potem czyści zapisane identyfikatory.</p>
@@ -72,13 +75,13 @@ button{font:inherit;font-weight:700;border:0;background:#0b0b0f;color:#f4efe6;pa
     <div id="forgetMsg" role="status"></div>
   </div>
 
-  <h2>7. Wiek</h2>
+  <h2>8. Wiek</h2>
   <p>Serwis jest przeznaczony dla osób, które mają co najmniej 16 lat. Młodsze osoby mogą korzystać z funkcji opcjonalnych tylko za zgodą rodzica lub opiekuna. Bez tych funkcji serwis działa w całości lokalnie.</p>
 
-  <h2>8. Bezpieczeństwo</h2>
+  <h2>9. Bezpieczeństwo</h2>
   <p>Połączenia są szyfrowane (HTTPS, o ile tak skonfigurowano hosting), serwer nie ładuje zewnętrznych skryptów, a dane z porównania są zapisane bez nazwy konta, pod skrótem losowego identyfikatora. Kod serwisu jest jawny: <a href="https://github.com/real-kijmoshi/scroll-wrapped">github.com/real-kijmoshi/scroll-wrapped</a>.</p>
 
-  <h2>9. Zmiany</h2>
+  <h2>10. Zmiany</h2>
   <p>O zmianach tej polityki informujemy na tej stronie, zmieniając datę na górze.</p>
 </div>
 <script>
