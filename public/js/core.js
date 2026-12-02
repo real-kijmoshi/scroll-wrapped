@@ -164,9 +164,20 @@ function compute(D, year, samples){
   for (const {date:d} of W){ const k = key(d); byDay.set(k,(byDay.get(k)||0)+1); byMonth[d.getMonth()]++; byHour[d.getHours()]++; byDow[d.getDay()]++; }
   Object.assign(S, {byMonth, byHour, byDow, activeDays:byDay.size});
   let top = null; for (const [k,v] of byDay) if (!top || v > top[1]) top = [k,v]; S.topDay = top;
-  const days = [...byDay.keys()].sort(); let best = 0, cur = 0, prev = null;
-  for (const k of days){ const t = Date.parse(k+'T12:00:00'); cur = (prev !== null && Math.round((t-prev)/864e5) === 1) ? cur+1 : 1; if (cur > best) best = cur; prev = t; }
-  S.streak = best;
+  const days = [...byDay.keys()].sort(); let best = 0, cur = 0, prev = null, bestEnd = null;
+  for (const k of days){ const t = Date.parse(k+'T12:00:00'); cur = (prev !== null && Math.round((t-prev)/864e5) === 1) ? cur+1 : 1; if (cur > best){ best = cur; bestEnd = k; } prev = t; }
+  S.streak = best; S.streakEnd = bestEnd;
+  S.dayCounts = Object.fromEntries(byDay);
+  // pierwszy film roku i najpóźniejsza nocna godzina (00:00–04:59)
+  let first = null, late = null, lateMin = -1;
+  for (const x of W){
+    if (!first || x.date < first.date) first = x;
+    const h = x.date.getHours();
+    if (h < 5){ const m = h * 60 + x.date.getMinutes(); if (m > lateMin){ lateMin = m; late = x; } }
+  }
+  S.first = first; S.lateNight = late;
+  S.perDay = S.activeDays ? S.watch / S.activeDays : 0;
+  S.minPerDay = S.activeDays ? S.minutes / S.activeDays : 0;
   S.peakHour = byHour.indexOf(Math.max(...byHour)); S.peakMonth = byMonth.indexOf(Math.max(...byMonth)); S.peakDow = byDow.indexOf(Math.max(...byDow));
   S.nightShare = W.length ? (byHour.slice(0,5).reduce((a,b)=>a+b,0) + byHour[23]) / W.length : 0;
   S.likes = inY(D.likes).length; S.favs = inY(D.favs).length; S.shares = inY(D.shares).length; S.posts = inY(D.posts).length;

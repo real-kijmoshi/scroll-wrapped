@@ -25,7 +25,7 @@ function show(i, dir){
   el.className = 'slide';
   for (const [k, v] of [['--bg', s.bg], ['--fg', s.fg], ['--acc', s.acc]]) el.style.setProperty(k, v);
   const ys = STATS.year === 'all' ? '' : STATS.year;
-  el.innerHTML = Fx.bg(s.fx?.b, s.fg, s.acc) + `<div class="content">${s.html}</div>` +
+  el.innerHTML = (s.ghost ? `<div class="ghost" aria-hidden="true"><span>${esc(s.ghost)}</span></div>` : '') + Fx.bg(s.fx?.b, s.fg, s.acc) + `<div class="content">${s.html}</div>` +
     `<div class="foot"><span>Scroll Wrapped ${ys}</span><span>${String(idx + 1).padStart(2, '0')} / ${slides.length}</span></div>`;
 
   // przejście: nowy slajd wjeżdża z dołu (albo z góry), stary odjeżdża i się przyciemnia
@@ -63,6 +63,7 @@ function show(i, dir){
     setTimeout(() => { if (el.isConnected) Sound.sfx(x.classList.contains('slam') && s.fx?.boom ? 'boom' : 'pop'); }, d + 120);
   });
   if (s.fx?.c) setTimeout(() => { if (el.isConnected){ Fx.confetti({colors:[s.acc, s.fg, C.lime, C.pink, C.sun]}); } }, 1500);
+  Vis.run(el);
   s.onShow && s.onShow(el);
   return true;
 }

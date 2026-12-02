@@ -322,7 +322,7 @@ const server = http.createServer(async (req, res) => {
       bump('forgets');
       return send(res, 200, { ok: true, compare, shares });
     }
-    if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, version: VERSION, cached: cache.size, submissions: Object.keys(subs).length });
+    if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, version: VERSION, cached: cache.size, cachedResolved: [...cache.values()].filter(e => e.m).length, submissions: Object.keys(subs).length });
     if (req.method === 'GET' && url.pathname.startsWith('/w/')) {
       const id = url.pathname.slice(3);
       if (!SHARE_ID.test(id)) return send(res, 404, 'Nie ma takiej strony', 'text/plain; charset=utf-8');

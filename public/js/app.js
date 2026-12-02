@@ -8,7 +8,9 @@ async function prepare(year){
   // liczba filmów do rozpoznania wybrana przez użytkownika: ~2/3 z historii oglądania, ~1/3 z polubień
   const N = sampleSize(), nW = Math.round(N * 0.65);
   const samples = {watch: sample(inY(DATA.watch).filter(x => vidId(x.link)), nW), likes: sample(inY(DATA.likes).filter(x => vidId(x.link)), N - nW)};
-  const need = samples.watch.concat(samples.likes).filter(x => !META.has(vidId(x.link)));
+  // pierwszy film roku rozpoznajemy zawsze (slajd „pierwszy film”), ale nie wliczamy go do próbki
+  let firstW = null; for (const x of inY(DATA.watch)) if (vidId(x.link) && (!firstW || x.date < firstW.date)) firstW = x;
+  const need = samples.watch.concat(samples.likes, firstW ? [firstW] : []).filter(x => !META.has(vidId(x.link)));
   showLoader(true);
   if ($('#enrichChk').checked && ENRICH_OK !== false && need.length){
     abortEnrich = false;
@@ -25,6 +27,7 @@ async function prepare(year){
     await new Promise(r => setTimeout(r, 900)); // krótki moment na „budowanie napięcia”
   }
   const S = compute(DATA, year, samples);
+  S.enrichTried = $('#enrichChk').checked && need.length > 0;
   S.cmp = await fetchCompare(S);
   showLoader(false);
   startStory(S);
