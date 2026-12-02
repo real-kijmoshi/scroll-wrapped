@@ -35,7 +35,7 @@
         <a class="btn" href="#wgraj">Wrzuć swoje dane ↓</a>
         <button class="btn alt" data-demo>▶ Zobacz demo</button>
       </div>
-      <div class="proof"><span>🔒 liczone w przeglądarce</span><span>🎧 z dźwiękiem</span><span>⚡ 30 sekund</span></div>
+      <div class="proof"><span>🔒 liczone w przeglądarce</span><span>🎧 z dźwiękiem</span><span>⚡ 30 sekund</span><span>📸 Instagram Reels (beta)</span></div>
     </div>
     <div class="phone-wrap" aria-hidden="true">
       <div class="phone"><div class="notch"></div><div class="screen">
@@ -59,7 +59,7 @@
       <div>
         <span class="kick">Krok 1 z 1</span>
         <h2>Wrzuć eksport.<br><em>Resztę</em> robimy my.</h2>
-        <p style="line-height:1.5;opacity:.8;max-width:420px">Plik z TikToka (format JSON albo .zip). Nie masz go jeszcze? <a href="#jak">Zobacz, jak go pobrać</a>. W międzyczasie odpal demo.</p>
+        <p style="line-height:1.5;opacity:.8;max-width:420px">Plik z TikToka (format JSON albo .zip). Masz eksport z Instagrama? Też zadziała (beta). Nie masz go jeszcze? <a href="#jak">Zobacz, jak go pobrać</a>. W międzyczasie odpal demo.</p>
         <label class="opt-row"><input type="checkbox" id="enrichChk" checked>
           <span>Rozpoznaj twórców i tematy. Próbka linków do filmów idzie do publicznego oEmbed TikToka, żeby odczytać autora i hasztagi.</span></label>
         <label class="opt-row" id="cmpRow"><input type="checkbox" id="cmpChk" checked>
@@ -71,7 +71,7 @@
           <b>Upuść plik tutaj</b>
           <small>user_data_tiktok.json · .zip</small>
         </div>
-        <input id="file" type="file" accept=".json,.zip,application/json,application/zip" hidden>
+        <input id="file" type="file" accept=".json,.zip,application/json,application/zip" multiple hidden>
         <div class="btns"><button class="btn" data-pick>Wybierz plik</button><button class="btn dark" data-demo>▶ Demo</button></div>
         <div id="status" role="status"></div>
       </div>
@@ -100,6 +100,15 @@
       <div class="step reveal"><p>Format <b>JSON</b> (nie TXT!), zakres <b>Wszystkie dane</b> → <b>Poproś o dane</b></p></div>
       <div class="step reveal"><p>Po kilku godzinach–dniach pobierz plik w zakładce <b>Pobierz dane</b> i wrzuć go wyżej</p></div>
     </div>
+    <details class="igbox reveal"><summary><span class="plat ig">Instagram Reels</span> beta · jak pobrać dane z Instagrama</summary>
+    <div class="steps">
+      <div class="step reveal"><p><b>Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia</b></p></div>
+      <div class="step reveal"><p><b>Pobierz swoje informacje</b> → wybierz konto Instagram</p></div>
+      <div class="step reveal"><p><b>Wszystkie dostępne informacje</b>, zakres <b>Cały okres</b>, format <b>JSON</b> (nie HTML!)</p></div>
+      <div class="step reveal"><p>Gdy Instagram przyśle powiadomienie, pobierz <b>.zip</b> i wrzuć go wyżej w całości</p></div>
+    </div>
+    <p style="margin-top:18px;font-family:var(--M);font-size:12px;opacity:.65">Nazwy w menu mogą się trochę różnić w zależności od wersji aplikacji.</p>
+    </details>
   </div></section>
 
   <section class="sec" id="prywatnosc" style="padding-top:20px"><div class="wrap">
@@ -108,7 +117,8 @@
     <div class="faq reveal">
       <details open><summary>Czy wysyłacie gdzieś mój plik?</summary><p>Nie. Plik jest czytany i liczony w Twojej przeglądarce. Na serwer trafia najwyżej próbka numerów filmów (żeby rozpoznać twórców przez publiczne oEmbed TikToka) i, jeśli się zgodzisz, kilka liczb do anonimowego porównania. Obie opcje możesz wyłączyć.</p></details>
       <details><summary>Czemu nie ma „Połącz konto”?</summary><p>Oficjalne API TikToka nie udostępnia historii oglądania, polubień ani wiadomości. Te dane są tylko w eksporcie, który pobierasz sam(a) z aplikacji.</p></details>
-      <details><summary>Skąd wiecie, ile godzin oglądałem?</summary><p>Eksport nie zawiera czasu oglądania, więc liczymy szacunkowo ~30 sekund na film. Twórcy i tematy pochodzą z losowej próbki kilkuset filmów.</p></details>
+      <details><summary>Skąd wiecie, ile godzin oglądałem?</summary><p>Eksport nie zawiera czasu oglądania, ale ma godzinę każdego filmu. Odstęp między kolejnymi filmami to mniej więcej czas oglądania poprzedniego (maks. 3 min na film). Przerwa dłuższa niż 10 minut kończy sesję. Dzięki temu widać też Twoją najdłuższą sesję. Jeśli znaczniki czasu są zbyt zgrubne, wracamy do szacunku ~30 s na film.</p></details>
+      <details><summary>Działa też z Instagramem?</summary><p>Tak, w wersji beta. Wrzuć cały .zip z eksportu w formacie JSON. Instagram zapisuje autora każdego obejrzanego filmu, więc twórcy są liczeni dokładnie, bez próbki. Tematy bierzemy z listy zainteresowań, którą Instagram sam o Tobie prowadzi. Uwaga: Instagram może trzymać w eksporcie tylko część historii oglądania.</p></details>
       <details><summary>Co widać pod linkiem do udostępnienia?</summary><p>Tylko podsumowanie: liczby, top twórcy, temat i typ scrollera. Bez wiadomości, osób z czatów i wyszukiwań.</p></details>
       <details><summary>Czy to oficjalna aplikacja TikToka?</summary><p>Nie. To niezależny projekt fanowski, niezwiązany z TikTok ani ByteDance. Kod jest otwarty na GitHubie.</p></details>
     </div>
@@ -153,6 +163,7 @@
 <script src="js/card.js"></script>
 <script src="js/demo.js"></script>
 <script src="js/player.js"></script>
+<script src="js/instagram.js"></script>
 <script src="js/app.js"></script>
 <script>Fx.splitWords(document.getElementById('heroTitle'));</script>
 </body>

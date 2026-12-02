@@ -8,7 +8,44 @@ const MONTHS_GEN = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lip
 const M_SHORT = ['S','L','M','K','M','C','L','S','W','P','L','G'];
 const DOW_ACC = ['niedziele','poniedziałki','wtorki','środy','czwartki','piątki','soboty'];
 const DOW_SHORT = ['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
-const AVG_SEC = 30;
+const AVG_SEC = 30;            // awaryjny szacunek, gdy znaczniki czasu są zbyt zgrubne
+const SESSION_GAP = 10 * 60;   // przerwa dłuższa niż 10 min kończy sesję
+const MAX_PER_VIDEO = 3 * 60;  // pojedynczy odstęp liczymy maksymalnie jako 3 min oglądania
+const PF = {
+  tiktok:    {app:'TikTok',    na:'na FYP',      w:'na Twoim FYP',      od:'od FYP',      bff:'TWÓJ TIKTOKOWY BFF'},
+  instagram: {app:'Instagram', na:'na Reelsach', w:'w Twoich Reelsach', od:'od Reelsów',  bff:'TWÓJ INSTAGRAMOWY BFF'},
+};
+const fmtDur = sec => { const h = Math.floor(sec/3600), m = Math.round((sec%3600)/60); return h ? `${h} h${m ? ' '+m+' min' : ''}` : `${Math.max(1,m)} min`; };
+
+/* Czas oglądania z odstępów między kolejnymi filmami, z podziałem na sesje.
+   Odstęp między filmem A i B ≈ czas oglądania A. Przerwa > SESSION_GAP = koniec sesji;
+   ostatni film sesji dostaje medianę odstępów. */
+function watchTime(W){
+  const n = W.length, out = {sec:0, method:'gaps', median:AVG_SEC, sessions:0, longest:null, avgSession:0};
+  if (!n) return out;
+  const t = new Float64Array(n);
+  for (let i = 0; i < n; i++) t[i] = W[i].date.getTime() / 1000;
+  t.sort();
+  let zero = 0; const gaps = [];
+  for (let i = 1; i < n; i++){ const g = t[i] - t[i-1]; if (g === 0) zero++; else if (g <= SESSION_GAP) gaps.push(Math.min(g, MAX_PER_VIDEO)); }
+  if (n > 30 && (zero / (n-1) > .5 || gaps.length < n * .2)){ out.method = 'fallback'; out.sec = n * AVG_SEC; return out; }
+  gaps.sort((a,b) => a-b);
+  const med = Math.min(90, Math.max(5, gaps[Math.floor(gaps.length/2)] || AVG_SEC));
+  out.median = med;
+  let start = t[0], sec = 0, vids = 1, total = 0, count = 0, best = null;
+  const close = end => {
+    sec += med; total += sec; count++;
+    if (!best || sec > best.sec) best = {sec, videos:vids, start:new Date(start*1000), end:new Date((end+med)*1000)};
+  };
+  for (let i = 1; i < n; i++){
+    const g = t[i] - t[i-1];
+    if (g > SESSION_GAP){ close(t[i-1]); start = t[i]; sec = 0; vids = 1; }
+    else { sec += Math.min(g, MAX_PER_VIDEO); vids++; }
+  }
+  close(t[n-1]);
+  Object.assign(out, {sec:total, sessions:count, longest:best, avgSession:total/count});
+  return out;
+}
 const C = {ink:'#0b0b0f',cream:'#f4efe6',lime:'#c6ff2e',pink:'#ff2e63',blue:'#2a2aff',orange:'#ff5a1f',sun:'#ffd23f',lilac:'#7c4dff',blush:'#ffc6e5',night:'#0f0c2e',green:'#00704a',cyan:'#9be7ff'};
 const plural = (n, one, few, many) => { n = Math.abs(Math.round(n)); if (n === 1) return one; const l = n%10, t = n%100; return (l>=2&&l<=4&&(t<12||t>14)) ? few : many; };
 const dateNice = k => { const [,m,d] = k.split('-').map(Number); return `${d} ${MONTHS_GEN[m-1]}`; };
@@ -115,12 +152,13 @@ function topicOf(title){
 
 /* ============ STATYSTYKI ============ */
 const STOP = new Set('jest jestem jesteś jakby tylko bardzo może mogę także tego tych które który która takie taki teraz kiedy gdzie było była były będzie będę mnie tobie ciebie sobie jeszcze więc zawsze nawet dlaczego czemu wszystko wszyscy przez przed potem tutaj chyba właśnie żeby albo nigdy ktoś coś ten też this that with have just like your what when from they them their there were will would about really dont'.split(' '));
-const isTikLink = s => /tiktok(v)?\.com|vm\.tiktok/i.test(s);
+const isTikLink = s => /tiktok(v)?\.com|vm\.tiktok|instagram\.com\/(reels?|p)\//i.test(s);
 
 function compute(D, year, samples){
   const inY = arr => year === 'all' ? arr : arr.filter(x => x.date.getFullYear() === year);
-  const W = inY(D.watch), S = {year, username:D.username};
-  S.watch = W.length; S.minutes = W.length * AVG_SEC / 60;
+  const W = inY(D.watch), S = {year, username:D.username, platform:D.platform || 'tiktok'};
+  S.pf = PF[S.platform];
+  S.watch = W.length; S.wt = watchTime(W); S.minutes = S.wt.sec / 60;
   const byDay = new Map(), byMonth = Array(12).fill(0), byHour = Array(24).fill(0), byDow = Array(7).fill(0);
   const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   for (const {date:d} of W){ const k = key(d); byDay.set(k,(byDay.get(k)||0)+1); byMonth[d.getMonth()]++; byHour[d.getHours()]++; byDow[d.getDay()]++; }
@@ -158,6 +196,19 @@ function compute(D, year, samples){
 
   // twórcy i tematy
   const followSet = new Set(D.following.map(f => String(f.user||'').toLowerCase()).filter(Boolean));
+  if (S.platform === 'instagram'){
+    // Instagram podaje autora każdego obejrzanego filmu, więc liczymy dokładnie, bez próbki
+    const src = W.some(x => x.user) ? W : inY(D.likes);
+    const cr = {}; src.forEach(x => { if (!x.user) return; const k = x.user.toLowerCase(); (cr[k] ||= {u:x.user, n:'', c:0, th:[]}).c++; });
+    S.creatorBasis = src === W ? 'watch' : 'likes';
+    S.creators = Object.values(cr).filter(c => c.c >= 2).sort((a,b)=>b.c-a.c).slice(0,5)
+      .map(c => ({...c, est:c.c, follows:followSet.has(c.u.toLowerCase()), followKnown:followSet.size > 0}));
+    S.resolved = src.length; S.exact = true;
+    S.topics = []; S.topTags = []; S.igTopics = (D.igTopics || []).slice(0, 10);
+    S.newFollowNames = inY(D.following).map(f => f.user).filter(Boolean).slice(-6).reverse();
+    S.persona = persona(S);
+    return S;
+  }
   const ws = samples.watch.map(x => META.get(vidId(x.link))).filter(Boolean);
   const ls = samples.likes.map(x => META.get(vidId(x.link))).filter(Boolean);
   const byWatch = ws.length >= 20, base = byWatch ? ws : ws.concat(ls);
@@ -188,7 +239,9 @@ function persona(S){
     fashion:['Modna','Modny'],music:['Rozśpiewana','Rozśpiewany'],dance:['Roztańczona','Roztańczony'],animals:['Kocia','Koci'],sport:['Kibicująca','Kibicujący'],
     education:['Mądra','Mądry'],travel:['Podróżująca','Podróżujący'],tech:['Techniczna','Techniczny'],film:['Serialowa','Serialowy'],cars:['Turbo','Turbo'],
     diy:['Kreatywna','Kreatywny'],gossip:['Plotkująca','Plotkujący']};
-  const t = S.topics[0]?.id;
+  // TikTok: temat z hasztagów; Instagram: pierwsze zainteresowanie, które da się dopasować do kategorii
+  const igT = (S.igTopics || []).map(n => (n.toLowerCase().match(/[\p{L}]+/gu) || []).map(w => KW.get(w)).find(Boolean)).find(Boolean);
+  const t = S.topics[0]?.id || igT;
   let adj = t ? ADJ[t] : null;
   if (!adj){ const r = S.watch ? S.likes/S.watch : 0; adj = r > .12 ? ['Kochliwa','Kochliwy'] : S.searches > 300 ? ['Ciekawska','Ciekawski'] : S.comments > 150 ? ['Gadatliwa','Gadatliwy'] : ['Tajemnicza','Tajemniczy']; }
   return {name:`${adj[animal[1]==='f'?0:1]} ${animal[0]}`, emoji:animal[2], desc:animal[3]};

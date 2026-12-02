@@ -11,7 +11,7 @@ async function saveCard(S){
   g.fillText(('SCROLL WRAPPED ' + (S.year==='all'?'':S.year) + ' ✦ ').repeat(4), 0, 4); g.restore();
   g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
   g.font = `800 230px ${F}`; g.fillText(S.year === 'all' ? 'ALL' : String(S.year), 62, 560);
-  g.font = `italic 400 80px ${SF}`; g.fillText(S.username ? '@'+S.username : 'mój rok na FYP', 74, 660, 930);
+  g.font = `italic 400 80px ${SF}`; g.fillText(S.username ? '@'+S.username : 'mój rok '+S.pf.na, 74, 660, 930);
   const rows = [['Filmy', fmt(S.watch)], ['Czas', '~'+fmt(S.minutes/60)+' h']];
   if (S.creators[0]) rows.push(['Twórca nr 1', '@'+S.creators[0].u]);
   if (S.topics[0]) rows.push(['Temat', S.topics[0].e+' '+S.topics[0].l]);

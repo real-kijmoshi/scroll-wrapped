@@ -23,12 +23,19 @@ function demoExport(){
   for (let d = new Date(year,0,1); d <= end; d.setDate(d.getDate()+1)){
     if (Math.random() < .06) continue;
     const season = 1 + .5*Math.sin((d.getMonth()-3)/12*Math.PI*2) + (d.getDay()===0||d.getDay()===6 ? .4 : 0);
-    let n = Math.round(rnd(20,110)*season); if (Math.random() < .01) n *= 4;
-    for (let i=0;i<n;i++){
-      const t = ts(d, randHour()), link = `https://www.tiktokv.com/share/video/${7000000000000000000 + ri(0, 4e14)}/`;
-      watch.push({Date:t, Link:link});
-      if (Math.random() < .09) likes.push({Date:t, Link:link});
-      if (Math.random() < .008) favs.push({Date:t, Link:link});
+    // realistyczne sesje: kilka posiedzeń dziennie, kilkanaście–kilkaset filmów z rzędu
+    const sessions = ri(1, 4);
+    for (let k = 0; k < sessions; k++){
+      let n = Math.round(rnd(8, 45) * season); if (Math.random() < .015) n *= 4;
+      let t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), randHour(), ri(0,59), ri(0,59));
+      for (let i = 0; i < n; i++){
+        const stamp = new Date(t).toISOString().slice(0,19).replace('T',' '), link = `https://www.tiktokv.com/share/video/${7000000000000000000 + ri(0, 4e14)}/`;
+        watch.push({Date:stamp, Link:link});
+        if (Math.random() < .09) likes.push({Date:stamp, Link:link});
+        if (Math.random() < .008) favs.push({Date:stamp, Link:link});
+        // większość filmów przewijana po kilku–kilkunastu sekundach, część oglądana do końca
+        t += 1000 * (Math.random() < .75 ? rnd(3, 22) : rnd(25, 95)) + (Math.random() < .02 ? rnd(60, 240) * 1000 : 0);
+      }
     }
   }
   const dates = n => Array.from({length:n}, () => ({Date: ts(new Date(year, ri(0,end.getMonth()), ri(1,28)), randHour())}));

@@ -11,6 +11,7 @@
 - **Twórca nr 1 i top 5:** kogo oglądasz najwięcej (nawet jeśli tego konta nie obserwujesz)
 - **Tematy roku:** procent jedzenia, memów, siłowni, gamingu… plus hasztagi
 - **TikTokowy BFF:** komu wysyłasz najwięcej filmików i kto pisze więcej
+- **Czas oglądania z sesji:** liczony z odstępów między kolejnymi filmami, a nie ze sztywnego szacunku. Do tego najdłuższa sesja, średnia sesja i ile sekund średnio dajesz jednemu filmowi.
 - **Złota godzina, rekordowy dzień, najdłuższa seria, miesiące, dni tygodnia**
 - **Ty vs reszta:** anonimowe porównanie z innymi („oglądasz więcej niż 87% osób”)
 - **Quizy:** zgadnij liczbę filmów i swojego twórcę nr 1
@@ -35,9 +36,17 @@ docker run -p 3000:3000 -v scroll-data:/data scroll-wrapped
 
 Działa na każdym hostingu Node (Render, Railway, Fly.io, VPS). Za reverse proxy ustaw `TRUST_PROXY=1`.
 
+## Jak liczymy czas oglądania
+
+Eksport nie zawiera czasu oglądania, ale ma godzinę każdego filmu. Odstęp między filmem A i następnym filmem B to w przybliżeniu czas oglądania A (maks. 3 min na film). Przerwa dłuższa niż 10 minut zamyka sesję, a ostatni film w sesji dostaje medianę odstępów. Jeśli znaczniki czasu są zbyt zgrubne (np. większość ma tę samą sekundę), wracamy do szacunku ~30 s na film i piszemy o tym na slajdzie.
+
 ## Skąd wziąć dane
 
 TikTok → Profil → ☰ → Ustawienia i prywatność → Konto → **Pobierz swoje dane** → format **JSON** → Poproś o dane. Po kilku godzinach albo dniach pobierasz plik i wrzucasz go na stronę.
+
+### Instagram Reels (beta)
+
+Instagram → Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia → **Pobierz swoje informacje** → format **JSON** → wrzucasz cały .zip. Instagram podaje autora każdego obejrzanego filmu, więc twórcy są liczeni dokładnie, bez zapytań do zewnętrznych serwisów. Parser nie zależy od języka eksportu i naprawia polskie znaki zapisane przez Instagram jako latin-1. Obsługa jest w wersji beta, bo format eksportu Instagrama często się zmienia.
 
 ## Prywatność
 
@@ -78,7 +87,9 @@ public/js/audio.js   muzyka i efekty dźwiękowe (Web Audio)
 public/js/fx.js      konfetti, animowane tła, kinetyczna typografia
 public/js/net.js     twórcy (oEmbed), porównanie, linki
 public/js/card.js    karta PNG do udostępnienia
+public/js/instagram.js  parser eksportu Instagrama (beta)
 public/js/demo.js    dane demo (fikcyjne konta)
+public/vendor/       JSZip (MIT), lokalnie zamiast z CDN
 ```
 
 ## Licencja

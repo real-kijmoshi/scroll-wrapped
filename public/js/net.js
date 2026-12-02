@@ -74,7 +74,7 @@ async function fetchCompare(S){
   if (!API || S.year === 'all' || !S.watch || !$('#cmpChk').checked) return null;
   try {
     const r = await fetch('/api/compare', {method:'POST', headers:{'content-type':'application/json'}, signal:AbortSignal.timeout(5000), body:JSON.stringify({
-      token:anonToken(), year:S.year, topic:S.topics[0]?.id || '', creators:S.creators.map(c => c.u),
+      token:anonToken(), year:S.year, platform:S.platform, topic:S.topics[0]?.id || '', creators:S.creators.map(c => c.u),
       metrics:{watch:S.watch, likes:S.likes, comments:S.comments, searches:S.searches, streak:S.streak, night:S.nightShare, activeDays:S.activeDays, peakHour:S.peakHour}})});
     return r.ok ? await r.json() : null;
   } catch { return null; }
@@ -84,7 +84,7 @@ async function shareLink(S, btn){
   btn.disabled = true; btn.textContent = '…';
   try {
     const r = await fetch('/api/share', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({
-      year:S.year, username:S.username || '', watch:S.watch, hours:S.minutes/60, likes:S.likes, peakHour:S.peakHour, streak:S.streak,
+      year:S.year, platform:S.platform, username:S.username || '', watch:S.watch, hours:S.minutes/60, likes:S.likes, peakHour:S.peakHour, streak:S.streak,
       topCreator:S.creators[0]?.u || '', creators:S.creators.map(c => c.u), topic:S.topics[0] ? {e:S.topics[0].e, l:S.topics[0].l, pct:S.topics[0].pct} : null,
       persona:S.persona, beat:S.cmp?.enough ? S.cmp.pct.watch : null})});
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Błąd serwera');

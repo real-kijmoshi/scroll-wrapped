@@ -114,16 +114,17 @@ function compare(body) {
   const token = str(body.token, 64), year = Number(body.year);
   if (token.length < 16 || !(year >= 2016 && year <= 2100)) throw new Error('bad input');
   const m = body.metrics || {};
+  const platform = body.platform === 'instagram' ? 'instagram' : 'tiktok';
   const rec = {
-    year, t: Date.now(),
+    year, platform, t: Date.now(),
     m: { watch: num(m.watch, 1e6), likes: num(m.likes, 1e6), comments: num(m.comments, 1e6), searches: num(m.searches, 1e6),
          streak: num(m.streak, 366), night: num(m.night, 1), activeDays: num(m.activeDays, 366) },
     peakHour: Math.round(num(m.peakHour, 23)),
     topic: str(body.topic, 20),
     creators: (Array.isArray(body.creators) ? body.creators : []).slice(0, 5).map(c => str(c, 64).toLowerCase()).filter(Boolean),
   };
-  const key = crypto.createHash('sha256').update(token).digest('hex').slice(0, 32) + ':' + year;
-  const others = Object.entries(subs).filter(([k, r]) => k !== key && r.year === year).map(([, r]) => r);
+  const key = crypto.createHash('sha256').update(token).digest('hex').slice(0, 32) + ':' + year + (platform === 'tiktok' ? '' : ':' + platform);
+  const others = Object.entries(subs).filter(([k, r]) => k !== key && r.year === year && (r.platform || 'tiktok') === platform).map(([, r]) => r);
   subs[key] = rec;
   saveLater(SUB_F, () => subs);
   const n = others.length;
@@ -148,7 +149,7 @@ function compare(body) {
 const SHARE_ID = /^[A-Za-z0-9_-]{8,12}$/;
 function cleanShare(b) {
   return {
-    year: str(b.year, 4), username: str(b.username, 40),
+    year: str(b.year, 4), platform: b.platform === 'instagram' ? 'instagram' : 'tiktok', username: str(b.username, 40),
     watch: num(b.watch, 1e7), hours: num(b.hours, 1e5), likes: num(b.likes, 1e7), peakHour: Math.round(num(b.peakHour, 23)),
     streak: num(b.streak, 366), topCreator: str(b.topCreator, 64), creators: (Array.isArray(b.creators) ? b.creators : []).slice(0, 5).map(c => str(c, 64)),
     topic: b.topic ? { e: str(b.topic.e, 8), l: str(b.topic.l, 30), pct: num(b.topic.pct, 1) } : null,
@@ -159,7 +160,7 @@ function cleanShare(b) {
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.round(n).toLocaleString('pl-PL');
 function sharePage(id, s) {
-  const title = `${s.username ? '@' + s.username : 'Mój rok'}: ${fmt(s.watch)} filmów na TikToku w ${s.year}`;
+  const title = `${s.username ? '@' + s.username : 'Mój rok'}: ${fmt(s.watch)} filmów ${s.platform === 'instagram' ? 'na Instagramie' : 'na TikToku'} w ${s.year}`;
   const desc = `${s.persona.emoji} ${s.persona.name} · ~${fmt(s.hours)} h scrollowania${s.topCreator ? ' · nr 1: @' + s.topCreator : ''}`;
   const rows = [['Obejrzane filmy', fmt(s.watch)], ['Czas', `~${fmt(s.hours)} h`], ['Polubienia', fmt(s.likes)],
     ['Złota godzina', String(s.peakHour).padStart(2, '0') + ':00'], ['Najdłuższa seria', `${fmt(s.streak)} dni`]];
@@ -186,7 +187,7 @@ a.b{display:inline-block;margin-top:34px;background:#fff;color:#0a0a0a;padding:1
 </style></head><body><div class="w">
 <div class="k">Scroll Wrapped ✦ ${esc(s.year)}</div>
 <h1>${fmt(s.watch)}</h1>
-<div class="u">${s.username ? '@' + esc(s.username) : 'mój rok na TikToku'}<small>obejrzanych filmów w ${esc(s.year)}</small></div>
+<div class="u">${s.username ? '@' + esc(s.username) : (s.platform === 'instagram' ? 'mój rok na Instagramie' : 'mój rok na TikToku')}<small>obejrzanych filmów w ${esc(s.year)}</small></div>
 <div class="p">${rows.map(([k, v]) => `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
 ${s.beat != null ? `<div class="beat">Ogląda więcej niż <em>${s.beat}%</em> osób, które sprawdziły swój rok.</div>` : ''}
 ${s.creators.length ? `<div class="cr"><div class="k" style="border:0">Top twórcy</div>${s.creators.map((c, i) => `<div><i>${i + 1}</i>@${esc(c)}</div>`).join('')}</div>` : ''}
@@ -198,7 +199,7 @@ ${s.creators.length ? `<div class="cr"><div class="k" style="border:0">Top twór
 
 /* ---------- HTTP ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
 const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': CSP, 'permissions-policy': 'camera=(), microphone=(), geolocation=()' };
 function send(res, code, body, type = 'application/json') {
   const buf = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));

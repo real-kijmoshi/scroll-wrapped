@@ -46,7 +46,7 @@ function buildSlides(S, years){
   const L = [], yr = S.year === 'all' ? 'wszech czasów' : S.year, ys = S.year === 'all' ? '' : String(S.year);
 
   L.push({fx:{b:'rings',e:0}, bg:C.ink, fg:C.cream, acc:C.lime, html:`
-    ${marquee('TWÓJ ROK NA FYP', C.lime, C.ink, 'top:14%', -7)}
+    ${marquee('TWÓJ ROK '+S.pf.na.toUpperCase(), C.lime, C.ink, 'top:14%', -7)}
     ${marquee('SCROLL WRAPPED '+ys, C.pink, '#fff', 'bottom:10%', 5, true)}
     <div class="z" style="margin-top:30px">
       <div class="disp d-xl clip" style="color:${C.lime}">${ys || 'ALL'}</div>
@@ -65,7 +65,7 @@ function buildSlides(S, years){
       <div class="disp slam" style="font-size:${fitSize(fmt(n), 21, 118)}">${count(n)}</div>
       <div class="disp d-s up t2">To ok. <span class="hl">${fmt(hours)} ${plural(hours,'godzina','godziny','godzin')}</span> z kciukiem na ekranie.</div>
       <div class="body up t3">${hp >= 1 ? `W tym czasie można obejrzeć całą sagę o Harrym Potterze <b>${fmt(hp)}×</b>` : `To jak ${fmt(hours*60/105)} filmów kinowych`} albo przepracować <b>${fmt(work)} ${plural(work,'dzień','dni','dni')}</b> na etacie.</div>
-      <div class="fine up t4">*szacunek: ~${AVG_SEC} s na film · ${fmt(S.activeDays)} ${plural(S.activeDays,'aktywny dzień','aktywne dni','aktywnych dni')}</div>
+      <div class="fine up t4">*${S.wt.method === 'gaps' ? `liczone z odstępów między filmami, ${fmt(S.wt.sessions)} ${plural(S.wt.sessions,'sesja','sesje','sesji')}` : `szacunek ~${AVG_SEC} s na film (zbyt zgrubne znaczniki czasu)`} · ${fmt(S.activeDays)} ${plural(S.activeDays,'aktywny dzień','aktywne dni','aktywnych dni')}</div>
       ${star(C.pink, `${fmt(n/Math.max(1,S.activeDays))}<br><small style="font-size:11px">dziennie</small>`, 116, 'right:-10px;top:64px', 24, '#fff')}`});
   }
 
@@ -81,14 +81,14 @@ function buildSlides(S, years){
       <div class="kick up">Twój twórca nr 1</div>
       <div class="thumbs">${th.map((t,i) => `<div class="thumb pop t${i+1}" style="--r:${[-8,3,10][i]}deg;${t ? `background-image:url('${esc(t)}')` : ''}">${t ? '' : ['🎬','✨','🔥'][i]}</div>`).join('')}</div>
       <div class="disp up t3" style="font-size:${fitSize('@'+c1.u, 14, 125)};color:${C.pink};word-break:break-all;line-height:.95">${at(c1.u)}</div>
-      <div class="body up t4">${c1.n && c1.n.toLowerCase() !== c1.u.toLowerCase() ? esc(c1.n)+' · ' : ''}${S.creatorBasis === 'watch' ? `ok. <b>${fmt(c1.est)}</b> obejrzanych filmów w tym roku.` : `najczęściej pojawia się w Twoich polubieniach.`}</div>
+      <div class="body up t4">${c1.n && c1.n.toLowerCase() !== c1.u.toLowerCase() ? esc(c1.n)+' · ' : ''}${S.creatorBasis === 'watch' ? `${S.exact ? '' : 'ok. '}<b>${fmt(c1.est)}</b> obejrzanych filmów w tym roku.` : `najczęściej pojawia się w Twoich polubieniach.`}</div>
       ${c1.followKnown && !c1.follows ? `<div class="up t5"><span class="badge">…a nawet tego konta nie obserwujesz 👀</span></div>` : ''}`});
     if (S.creators.length >= 2){
       L.push({fx:{b:'stripes',e:1}, bg:C.cream, fg:C.ink, acc:C.blue, html:`
         <div class="kick up">Twoja piątka</div>
-        <div class="disp d-m up t1">Ludzie, którzy <em>mieszkają</em> na Twoim FYP</div>
-        <div class="z" style="margin-top:6px">${S.creators.map((c,i) => `<div class="rank up t${i+2}"><div class="n">${i+1}</div><div class="t">${at(c.u)}</div><div class="c">${S.creatorBasis==='watch' ? '~'+fmt(c.est)+' filmów' : ''}</div></div>`).join('')}</div>
-        <div class="fine up t6">Na podstawie próbki ${fmt(S.resolved)} rozpoznanych filmów.</div>`});
+        <div class="disp d-m up t1">Ludzie, którzy <em>mieszkają</em> ${S.pf.w}</div>
+        <div class="z" style="margin-top:6px">${S.creators.map((c,i) => `<div class="rank up t${i+2}"><div class="n">${i+1}</div><div class="t">${at(c.u)}</div><div class="c">${S.creatorBasis==='watch' ? (S.exact ? '' : '~')+fmt(c.est)+' filmów' : ''}</div></div>`).join('')}</div>
+        <div class="fine up t6">${S.exact ? `Na podstawie ${fmt(S.resolved)} ${S.creatorBasis === 'watch' ? 'obejrzanych filmów' : 'polubień'}.` : `Na podstawie próbki ${fmt(S.resolved)} rozpoznanych filmów.`}</div>`});
     }
   } else if (S.newFollowNames.length){
     L.push({fx:{b:'stripes',e:1}, bg:C.cream, fg:C.ink, acc:C.blue, html:`
@@ -98,13 +98,37 @@ function buildSlides(S, years){
       <div class="fine up t6">Ostatnio zaobserwowane. Twórców, których naprawdę oglądasz, nie udało się rozpoznać.</div>`});
   }
 
+  if (!S.topics.length && S.igTopics && S.igTopics.length >= 3){
+    L.push({fx:{b:'dots',e:1}, bg:C.orange, fg:C.ink, acc:C.cream, html:`
+      <div class="kick up">Zdaniem algorytmu</div>
+      <div class="disp d-m up t1">Instagram uważa, że <em>kręci Cię</em>…</div>
+      <div class="chips up t2" style="gap:9px">${S.igTopics.map((t,i) => `<span class="chip pop t${Math.min(6,i+2)}" style="font-size:${i < 3 ? 20 : 15}px;--r:${(i%3-1)*3}deg">${esc(t)}</span>`).join('')}</div>
+      <div class="fine up t6">Lista zainteresowań z eksportu Instagrama.</div>`});
+  }
+
   if (S.topics.length){
     const t1 = S.topics[0];
     L.push({fx:{b:'dots',e:1}, bg:C.orange, fg:C.ink, acc:C.cream, html:`
-      <div class="kick up">Twój FYP w tym roku</div>
+      <div class="kick up">Twój feed w tym roku</div>
       <div class="disp d-m up t1">${Math.round(t1.pct*100)}% to <em>${t1.l.toLowerCase()}</em> ${t1.e}</div>
       <div class="z" style="display:flex;flex-direction:column;gap:12px;margin-top:4px">${S.topics.map((t,i) => `<div class="topic up t${i+2}"><div class="lb">${t.e} ${t.l}</div><div class="pc">${Math.round(t.pct*100)}%</div><div class="tr"><i data-w="${Math.max(4,t.pct*100)}"></i></div></div>`).join('')}</div>
       ${S.topTags.length ? `<div class="chips up t6">${S.topTags.slice(0,6).map(t => `<span class="chip">#${esc(t)}</span>`).join('')}</div>` : ''}`});
+  }
+
+  const LS = S.wt.longest;
+  if (S.wt.method === 'gaps' && LS && LS.videos >= 10){
+    const hh = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    const k = `${LS.start.getFullYear()}-${String(LS.start.getMonth()+1).padStart(2,'0')}-${String(LS.start.getDate()).padStart(2,'0')}`;
+    L.push({fx:{b:'grid',e:2,boom:1}, bg:C.ink, fg:C.cream, acc:C.pink, html:`
+      <div class="kick up">Najdłuższa sesja</div>
+      <div class="disp d-l slam t1" style="color:${C.pink}">${fmtDur(LS.sec)}</div>
+      <div class="disp d-s up t2">bez odkładania telefonu. <em>${fmt(LS.videos)} ${plural(LS.videos,'film','filmy','filmów')}</em> z rzędu.</div>
+      <div class="body up t3">${dateNice(k)}, od ${hh(LS.start)} do ${hh(LS.end)}.${LS.start.getDate() !== LS.end.getDate() ? ' Tak, przez północ. 🌙' : ''}</div>
+      <div class="grid2 up t4">
+        <div class="tile"><b>${fmt(S.wt.median)} s</b><span>na jeden film (mediana)</span></div>
+        <div class="tile"><b>${fmtDur(S.wt.avgSession)}</b><span>średnia sesja</span></div>
+      </div>
+      <div class="body up t5" style="opacity:.8">${S.wt.median <= 15 ? 'Kciuk szybszy niż myśl. Ledwo zaczyna się film, a Ty już dalej.' : S.wt.median >= 40 ? 'Oglądasz do końca. Twórcy Cię kochają.' : 'Ani za szybko, ani za wolno. Złoty środek.'}</div>`});
   }
 
   if (S.watch){
@@ -126,7 +150,7 @@ function buildSlides(S, years){
     L.push({fx:{b:'rings',e:1}, bg:C.green, fg:C.cream, acc:C.lime, html:`
       ${S.streak > 1 ? `<div class="kick up">Najdłuższa seria</div>
       <div class="disp d-xl clip t1" style="color:${C.lime}">${S.streak}</div>
-      <div class="disp d-s up t2">${plural(S.streak,'dzień','dni','dni')} z rzędu bez ani jednej przerwy od FYP</div>` : ''}
+      <div class="disp d-s up t2">${plural(S.streak,'dzień','dni','dni')} z rzędu bez ani jednej przerwy ${S.pf.od}</div>` : ''}
       <div class="body up t3" style="margin-top:10px">Najwięcej scrollujesz w <b>${DOW_ACC[S.peakDow]}</b>.</div>
       <div class="bars up t4" style="height:110px;--acc2:${C.lime}">${order.map(i => `<div class="b ${i===S.peakDow?'top':''}"><span data-h="${Math.max(4,S.byDow[i]/md*100)}"></span><em>${DOW_SHORT[i]}</em></div>`).join('')}</div>`});
   }
@@ -144,7 +168,7 @@ function buildSlides(S, years){
   if (S.people.length){
     const b = S.people[0], meP = b.total ? Math.round(b.mine/b.total*100) : 50;
     L.push({fx:{b:'orbs',e:1}, bg:C.lilac, fg:'#fff', acc:C.blush, html:`
-      ${marquee('TWÓJ TIKTOKOWY BFF', C.blush, C.ink, 'top:8%', -4)}
+      ${marquee(S.pf.bff, C.blush, C.ink, 'top:8%', -4)}
       <div class="kick up z" style="margin-top:40px">Osoba roku</div>
       <div class="disp up t1 z" style="font-size:${fitSize(b.name, 17, 130)};word-break:break-all">${esc(b.name)}</div>
       <div class="disp d-s up t2 z">${fmt(b.total)} wiadomości${b.vids ? ` i <span class="hl">${fmt(b.vids)} wysłanych filmików</span>` : ''}</div>
