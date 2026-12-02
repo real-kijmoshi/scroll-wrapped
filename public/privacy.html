@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polityka prywatności · Scroll Wrapped</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f4efe6;color:#0b0b0f;font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.6}
+.page{max-width:760px;margin:0 auto;padding:0 24px 60px}
+.head{display:flex;justify-content:space-between;padding:22px 0;border-bottom:1px solid #0b0b0f;font-size:15px}
+.head a{font-family:"Space Mono",monospace;font-size:13px;text-decoration:none;color:inherit}
+h1{font-size:clamp(38px,7vw,64px);letter-spacing:-.05em;line-height:.95;margin:48px 0 12px}
+.meta{font-family:"Space Mono",monospace;font-size:12px;opacity:.7;margin-bottom:28px}
+h2{font-size:22px;letter-spacing:-.02em;margin:34px 0 8px}
+p,li{font-size:16px;margin-bottom:10px}
+ul{padding-left:22px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 12px}
+th,td{text-align:left;vertical-align:top;border-top:1px solid rgba(11,11,15,.25);padding:8px 10px 8px 0}
+th{font-weight:700}
+mark{background:#ffd23f;padding:0 4px}
+code{font-family:"Space Mono",monospace;font-size:13px;background:#fff;padding:1px 5px;border-radius:4px}
+.box{border:2px solid #0b0b0f;border-radius:8px;padding:20px;background:#fff;margin:18px 0}
+button{font:inherit;font-weight:700;border:0;background:#0b0b0f;color:#f4efe6;padding:12px 18px;border-radius:6px;cursor:pointer;margin-top:8px}
+#forgetMsg{margin-top:10px;font-weight:700;min-height:1.4em}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="head"><b>scroll wrapped</b><a href="./">← wróć</a></header>
+
+  <h1>Polityka prywatności</h1>
+  <p class="meta">Obowiązuje od 2 grudnia 2026</p>
+
+  <p>Scroll Wrapped liczy podsumowanie roku z eksportu danych, który pobierasz z TikToka (lub Instagrama). Najważniejsze w skrócie: <b>plik nie opuszcza Twojej przeglądarki</b>. Serwer dostaje cokolwiek tylko wtedy, gdy sam(a) włączysz jedną z opcjonalnych funkcji opisanych niżej. Nie używamy ciasteczek, narzędzi analitycznych, reklam ani zewnętrznych skryptów i fontów.</p>
+
+  <h2>1. Administrator danych</h2>
+  <p>Administratorem danych jest {{CONTROLLER}}. Kontakt we wszystkich sprawach dotyczących danych: {{CONTACT}}.</p>
+
+  <h2>2. Co dzieje się wyłącznie w Twojej przeglądarce</h2>
+  <p>Cały plik eksportu (historia oglądania, polubienia, wiadomości, wyszukiwania, komentarze, obserwowani) jest czytany i analizowany lokalnie, na Twoim urządzeniu. Nie wysyłamy go na serwer i nie zapisujemy. Po zamknięciu karty nic z niego nie zostaje. Typ scrollera i pozostałe statystyki to wyliczenia dla zabawy, bez żadnych skutków prawnych.</p>
+
+  <h2>3. Opcjonalne funkcje, które wymagają serwera</h2>
+  <p>Każda z nich jest domyślnie wyłączona i działa tylko po zaznaczeniu jej przed startem. Podstawą prawną jest Twoja zgoda (art. 6 ust. 1 lit. a RODO), którą możesz w każdej chwili wycofać.</p>
+  <table>
+    <tr><th>Funkcja</th><th>Jakie dane</th><th>Po co</th><th>Jak długo</th></tr>
+    <tr><td>Rozpoznawanie twórców i tematów</td><td>Numery wybranych filmów z Twojej historii (tyle, ile ustawisz suwakiem, 100–3000) oraz adres IP połączenia.</td><td>Serwer pyta publiczne API TikToka (oEmbed), kto nagrał dany film i jaki ma opis. Do TikToka trafia tylko numer filmu, nie Twój adres IP ani nic, co Cię identyfikuje.</td><td>Adres IP: tylko w pamięci, do 1 godziny, wyłącznie do ograniczania liczby zapytań. Informacje o filmach (autor, opis) to dane publiczne, przechowywane w pamięci podręcznej bez powiązania z Tobą.</td></tr>
+    <tr><td>Porównanie z innymi</td><td>Kilka liczb (np. liczba obejrzanych filmów, polubień, komentarzy, najdłuższa seria, godzina szczytu), temat roku, top 5 twórców i rok. Do tego skrót (hash) losowego identyfikatora zapisanego w Twojej przeglądarce.</td><td>Policzenie, jak wypadasz na tle innych osób („oglądasz więcej niż 80% osób”).</td><td>{{COMPARE_DAYS}} dni albo do usunięcia przez Ciebie.</td></tr>
+    <tr><td>Link do udostępnienia</td><td>Podsumowanie: liczby, top twórcy, temat roku, typ scrollera. <b>Bez</b> nazwy konta, wiadomości, osób z czatów i wyszukiwań.</td><td>Publiczna strona pod losowym adresem, którą możesz komuś wysłać. Strony nie są indeksowane w wyszukiwarkach.</td><td>{{SHARE_DAYS}} dni albo do usunięcia przez Ciebie.</td></tr>
+  </table>
+
+  <h2>4. Pamięć przeglądarki (localStorage)</h2>
+  <p>Nie używamy ciasteczek. W pamięci przeglądarki zapisujemy tylko:</p>
+  <ul>
+    <li><code>sw_muted</code>, <code>sw_sample</code>: Twoje ustawienia (wyciszenie, wybrana liczba filmów). Niezbędne do działania funkcji, o które prosisz.</li>
+    <li><code>sw_token</code>: losowy identyfikator, tworzony dopiero po włączeniu porównania. Dzięki niemu Twój ponowny wynik zastępuje poprzedni zamiast się dublować i możesz go potem usunąć.</li>
+    <li><code>sw_shares</code>: klucze do usuwania Twoich linków. Powstają tylko, gdy utworzysz link.</li>
+  </ul>
+
+  <h2>5. Odbiorcy i przekazywanie poza EOG</h2>
+  <p>Twoich danych nie sprzedajemy ani nie udostępniamy nikomu. Serwer wysyła do TikToka (TikTok Pte. Ltd. i podmioty powiązane, także poza EOG) wyłącznie numery publicznych filmów, bez danych, które pozwalają Cię zidentyfikować. Serwis działa na infrastrukturze dostawcy hostingu, który technicznie może przetwarzać adresy IP w logach sieciowych jako podmiot przetwarzający.</p>
+
+  <h2>6. Twoje prawa</h2>
+  <p>Masz prawo do dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia oraz do wycofania zgody w dowolnym momencie (bez wpływu na zgodność z prawem przetwarzania przed jej wycofaniem). Masz też prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa, uodo.gov.pl).</p>
+  <p>Ponieważ nie znamy Twojej tożsamości, najprostszy sposób na usunięcie danych to przycisk poniżej. Działa z tej samej przeglądarki, z której korzystałeś(-aś) z serwisu. W innych sprawach napisz na adres z punktu 1.</p>
+  <div class="box">
+    <b>Usuń moje dane z serwera</b>
+    <p style="margin:6px 0 0;font-size:14px">Usuwa Twój wynik z porównań i wszystkie linki utworzone w tej przeglądarce, a potem czyści zapisane identyfikatory.</p>
+    <button id="forgetBtn">Usuń moje dane</button>
+    <div id="forgetMsg" role="status"></div>
+  </div>
+
+  <h2>7. Wiek</h2>
+  <p>Serwis jest przeznaczony dla osób, które mają co najmniej 16 lat. Młodsze osoby mogą korzystać z funkcji opcjonalnych tylko za zgodą rodzica lub opiekuna. Bez tych funkcji serwis działa w całości lokalnie.</p>
+
+  <h2>8. Bezpieczeństwo</h2>
+  <p>Połączenia są szyfrowane (HTTPS, o ile tak skonfigurowano hosting), serwer nie ładuje zewnętrznych skryptów, a dane z porównania są zapisane bez nazwy konta, pod skrótem losowego identyfikatora. Kod serwisu jest jawny: <a href="https://github.com/real-kijmoshi/scroll-wrapped">github.com/real-kijmoshi/scroll-wrapped</a>.</p>
+
+  <h2>9. Zmiany</h2>
+  <p>O zmianach tej polityki informujemy na tej stronie, zmieniając datę na górze.</p>
+</div>
+<script>
+document.getElementById('forgetBtn').onclick = async () => {
+  const msg = document.getElementById('forgetMsg');
+  const token = localStorage.getItem('sw_token'), shares = JSON.parse(localStorage.getItem('sw_shares') || '[]');
+  if (!token && !shares.length){ msg.textContent = 'Ta przeglądarka nie zostawiła na serwerze żadnych danych.'; return; }
+  try {
+    const r = await fetch('api/forget', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({token, shares})});
+    if (!r.ok) throw 0;
+    const j = await r.json();
+    localStorage.removeItem('sw_token'); localStorage.removeItem('sw_shares');
+    msg.textContent = `Gotowe. Usunięto wyniki porównań: ${j.compare}, linki: ${j.shares}.`;
+  } catch { msg.textContent = 'Nie udało się połączyć z serwerem. Spróbuj ponownie albo napisz do nas.'; }
+};
+</script>
+</body>
+</html>

@@ -17,6 +17,11 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const OEMBED = process.env.OEMBED_BASE || 'https://www.tiktok.com/oembed';
 const MIN_COMPARE = Number(process.env.MIN_COMPARE ?? 20);
 const MAX_CONC = Number(process.env.OEMBED_CONCURRENCY) || 8;
+// RODO: dane administratora do polityki prywatności i okresy przechowywania
+const CONTROLLER_NAME = process.env.CONTROLLER_NAME || '';
+const CONTACT_EMAIL = process.env.CONTACT_EMAIL || '';
+const COMPARE_RETENTION_DAYS = Number(process.env.COMPARE_RETENTION_DAYS) || 400;
+const SHARE_RETENTION_DAYS = Number(process.env.SHARE_RETENTION_DAYS) || 365;
 fs.mkdirSync(path.join(DATA, 'shares'), { recursive: true });
 
 /* ---------- trwały zapis JSON (atomowo, z opóźnieniem) ---------- */
@@ -123,7 +128,7 @@ function compare(body) {
     topic: str(body.topic, 20),
     creators: (Array.isArray(body.creators) ? body.creators : []).slice(0, 5).map(c => str(c, 64).toLowerCase()).filter(Boolean),
   };
-  const key = crypto.createHash('sha256').update(token).digest('hex').slice(0, 32) + ':' + year + (platform === 'tiktok' ? '' : ':' + platform);
+  const key = sha(token).slice(0, 32) + ':' + year + (platform === 'tiktok' ? '' : ':' + platform);
   const others = Object.entries(subs).filter(([k, r]) => k !== key && r.year === year && (r.platform || 'tiktok') === platform).map(([, r]) => r);
   subs[key] = rec;
   saveLater(SUB_F, () => subs);
@@ -149,7 +154,7 @@ function compare(body) {
 const SHARE_ID = /^[A-Za-z0-9_-]{8,12}$/;
 function cleanShare(b) {
   return {
-    year: str(b.year, 4), platform: b.platform === 'instagram' ? 'instagram' : 'tiktok', username: str(b.username, 40),
+    year: str(b.year, 4), platform: b.platform === 'instagram' ? 'instagram' : 'tiktok', // nazwa konta celowo nie jest zapisywana
     watch: num(b.watch, 1e7), hours: num(b.hours, 1e5), likes: num(b.likes, 1e7), peakHour: Math.round(num(b.peakHour, 23)),
     streak: num(b.streak, 366), topCreator: str(b.topCreator, 64), creators: (Array.isArray(b.creators) ? b.creators : []).slice(0, 5).map(c => str(c, 64)),
     topic: b.topic ? { e: str(b.topic.e, 8), l: str(b.topic.l, 30), pct: num(b.topic.pct, 1) } : null,
@@ -157,19 +162,20 @@ function cleanShare(b) {
     beat: b.beat ? num(b.beat, 100) : null, t: Date.now(),
   };
 }
+const sha = x => crypto.createHash('sha256').update(String(x)).digest('hex');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.round(n).toLocaleString('pl-PL');
 function sharePage(id, s) {
-  const title = `${s.username ? '@' + s.username : 'Mój rok'}: ${fmt(s.watch)} filmów ${s.platform === 'instagram' ? 'na Instagramie' : 'na TikToku'} w ${s.year}`;
+  const title = `Mój rok: ${fmt(s.watch)} filmów ${s.platform === 'instagram' ? 'na Instagramie' : 'na TikToku'} w ${s.year}`;
   const desc = `${s.persona.emoji} ${s.persona.name} · ~${fmt(s.hours)} h scrollowania${s.topCreator ? ' · nr 1: @' + s.topCreator : ''}`;
   const rows = [['Obejrzane filmy', fmt(s.watch)], ['Czas', `~${fmt(s.hours)} h`], ['Polubienia', fmt(s.likes)],
     ['Złota godzina', String(s.peakHour).padStart(2, '0') + ':00'], ['Najdłuższa seria', `${fmt(s.streak)} dni`]];
   if (s.topic) rows.push(['Temat roku', `${s.topic.e} ${s.topic.l}`]);
   return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<title>${esc(title)}</title><meta name="robots" content="noindex"><meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website">
 <meta property="og:image" content="/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/fonts.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;background:#2b3bff;color:#fff;font-family:"Bricolage Grotesque","Arial Black",sans-serif;display:flex;justify-content:center;padding:28px 18px 60px}
 .w{width:100%;max-width:520px}.k{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
@@ -198,8 +204,8 @@ ${s.creators.length ? `<div class="cr"><div class="k" style="border:0">Top twór
 }
 
 /* ---------- HTTP ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 const SEC = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': CSP, 'permissions-policy': 'camera=(), microphone=(), geolocation=()' };
 function send(res, code, body, type = 'application/json') {
   const buf = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
@@ -225,7 +231,7 @@ const server = http.createServer(async (req, res) => {
       const items = (Array.isArray(body.items) ? body.items : []).slice(0, 60)
         .map(x => ({ id: String(x?.id || ''), link: String(x?.link || '') })).filter(x => /^\d{6,25}$/.test(x.id));
       const uncached = items.filter(x => cacheGet(x.id) === undefined).length;
-      if (!allow(ip, 'oe', uncached, 5000)) return send(res, 429, { error: 'Za dużo zapytań, spróbuj za godzinę.' });
+      if (!allow(ip, 'oe', uncached, 8000)) return send(res, 429, { error: 'Za dużo zapytań, spróbuj za godzinę.' });
       const out = {};
       await Promise.all(items.map(async x => { out[x.id] = await resolveVideo(x.id, x.link); }));
       return send(res, 200, { results: out });
@@ -238,8 +244,29 @@ const server = http.createServer(async (req, res) => {
       if (!allow(ip, 'sh', 1, 30)) return send(res, 429, { error: 'Za dużo zapytań.' });
       const s = cleanShare(await readBody(req, 8e3));
       const id = crypto.randomBytes(7).toString('base64url');
+      const deleteKey = crypto.randomBytes(18).toString('base64url');   // zostaje tylko w przeglądarce autora
+      s.delHash = sha(deleteKey);
       await fsp.writeFile(path.join(DATA, 'shares', id + '.json'), JSON.stringify(s));
-      return send(res, 200, { id, url: `/w/${id}` });
+      return send(res, 200, { id, url: `/w/${id}`, deleteKey });
+    }
+    // RODO art. 17: usunięcie wszystkiego, co ta przeglądarka zostawiła na serwerze
+    if (req.method === 'POST' && url.pathname === '/api/forget') {
+      if (!allow(ip, 'fg', 1, 30)) return send(res, 429, { error: 'Za dużo zapytań.' });
+      const body = await readBody(req, 16e3);
+      let compare = 0, shares = 0;
+      const token = str(body.token, 64);
+      if (token.length >= 16) {
+        const prefix = sha(token).slice(0, 32) + ':';
+        for (const k of Object.keys(subs)) if (k.startsWith(prefix)) { delete subs[k]; compare++; }
+        if (compare) saveLater(SUB_F, () => subs);
+      }
+      for (const x of (Array.isArray(body.shares) ? body.shares : []).slice(0, 200)) {
+        const id = String(x?.id || ''), key = String(x?.key || '');
+        if (!SHARE_ID.test(id) || !key) continue;
+        const f = path.join(DATA, 'shares', id + '.json'), rec = loadJSON(f, null);
+        if (rec && rec.delHash && rec.delHash === sha(key)) { await fsp.unlink(f).catch(() => {}); shares++; }
+      }
+      return send(res, 200, { ok: true, compare, shares });
     }
     if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, cached: cache.size, submissions: Object.keys(subs).length });
     if (req.method === 'GET' && url.pathname.startsWith('/w/')) {
@@ -248,6 +275,13 @@ const server = http.createServer(async (req, res) => {
       const s = loadJSON(path.join(DATA, 'shares', id + '.json'), null);
       if (!s) return send(res, 404, 'Nie ma takiej strony', 'text/plain; charset=utf-8');
       return send(res, 200, sharePage(id, s), TYPES['.html']);
+    }
+    if (req.method === 'GET' && url.pathname === '/privacy.html') {
+      const tpl = await fsp.readFile(path.join(PUB, 'privacy.html'), 'utf8');
+      const fill = (v, what) => v ? esc(v) : `<mark>[${what}: ustaw zmienną środowiskową]</mark>`;
+      return send(res, 200, tpl.replaceAll('{{CONTROLLER}}', fill(CONTROLLER_NAME, 'CONTROLLER_NAME'))
+        .replaceAll('{{CONTACT}}', CONTACT_EMAIL ? `<a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a>` : fill('', 'CONTACT_EMAIL'))
+        .replaceAll('{{COMPARE_DAYS}}', String(COMPARE_RETENTION_DAYS)).replaceAll('{{SHARE_DAYS}}', String(SHARE_RETENTION_DAYS)), TYPES['.html']);
     }
     if (req.method === 'GET' || req.method === 'HEAD') {
       const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
@@ -264,4 +298,24 @@ const server = http.createServer(async (req, res) => {
     if (!e.code) console.error(e);
   }
 });
+/* ---------- retencja (RODO art. 5 ust. 1 lit. e) ---------- */
+async function prune() {
+  const now = Date.now();
+  let n = 0;
+  for (const [k, r] of Object.entries(subs)) if (now - (r.t || 0) > COMPARE_RETENTION_DAYS * 864e5) { delete subs[k]; n++; }
+  if (n) saveLater(SUB_F, () => subs);
+  const dir = path.join(DATA, 'shares');
+  for (const f of await fsp.readdir(dir).catch(() => [])) {
+    const rec = loadJSON(path.join(dir, f), null);
+    if (!rec || now - (rec.t || 0) > SHARE_RETENTION_DAYS * 864e5) await fsp.unlink(path.join(dir, f)).catch(() => {});
+  }
+  // starsze linki mogły jeszcze zawierać nazwę konta: usuwamy to pole
+  for (const f of await fsp.readdir(dir).catch(() => [])) {
+    const p = path.join(dir, f), rec = loadJSON(p, null);
+    if (rec && 'username' in rec) { delete rec.username; await fsp.writeFile(p, JSON.stringify(rec)); }
+  }
+}
+prune(); setInterval(prune, 864e5).unref();
+if (!CONTROLLER_NAME || !CONTACT_EMAIL) console.warn('UWAGA (RODO): ustaw CONTROLLER_NAME i CONTACT_EMAIL, żeby polityka prywatności podawała administratora danych.');
+
 server.listen(PORT, () => console.log(`Scroll Wrapped działa: http://localhost:${PORT}`));

@@ -13,10 +13,10 @@
 - **TikTokowy BFF:** komu wysyłasz najwięcej filmików i kto pisze więcej
 - **Czas oglądania z sesji:** liczony z odstępów między kolejnymi filmami, a nie ze sztywnego szacunku. Do tego najdłuższa sesja, średnia sesja i ile sekund średnio dajesz jednemu filmowi.
 - **Złota godzina, rekordowy dzień, najdłuższa seria, miesiące, dni tygodnia**
-- **Ty vs reszta:** anonimowe porównanie z innymi („oglądasz więcej niż 87% osób”)
+- **Ty vs reszta:** anonimowe porównanie z innymi („oglądasz więcej niż 87% osób”), opcjonalne
 - **Quizy:** zgadnij liczbę filmów i swojego twórcę nr 1
 - **Typ scrollera:** np. „Głodny Leniwiec” albo „Kocia Sowa”
-- **Muzyka i efekty dźwiękowe** syntezowane na żywo w Web Audio (bez plików audio). Energia muzyki rośnie razem z liczbami.
+- **Spokojna muzyka i delikatne efekty** syntezowane na żywo w Web Audio (bez plików audio)
 - **Przewijanie jak na FYP:** przeciągnij w górę albo w dół, kółko myszy, strzałki, tapnięcie, przytrzymaj = pauza, `M` = wycisz
 - **Karta PNG 1080×1920** i **publiczny link** do podsumowania
 
@@ -48,12 +48,17 @@ TikTok → Profil → ☰ → Ustawienia i prywatność → Konto → **Pobierz 
 
 Instagram → Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia → **Pobierz swoje informacje** → format **JSON** → wrzucasz cały .zip. Instagram podaje autora każdego obejrzanego filmu, więc twórcy są liczeni dokładnie, bez zapytań do zewnętrznych serwisów. Parser nie zależy od języka eksportu i naprawia polskie znaki zapisane przez Instagram jako latin-1. Obsługa jest w wersji beta, bo format eksportu Instagrama często się zmienia.
 
-## Prywatność
+## Prywatność i RODO
 
-- Plik jest czytany i liczony **w przeglądarce**. Nie trafia na serwer.
-- Do rozpoznania twórców serwer pyta publiczne oEmbed TikToka o **losową próbkę numerów filmów** (do ok. 400). Można to wyłączyć.
-- Porównanie z innymi zapisuje **tylko liczby** (filmy, polubienia, komentarze, wyszukiwania, seria, godzina, temat, top 5 twórców), pod losowym anonimowym tokenem. Można to wyłączyć.
-- Link do udostępnienia zawiera samo podsumowanie, **bez wiadomości, osób z czatów i wyszukiwań**.
+- Plik z eksportem jest czytany **w przeglądarce** i nie trafia na serwer.
+- Funkcje korzystające z serwera (rozpoznawanie twórców, porównanie z innymi) są **dobrowolne i domyślnie wyłączone**. Użytkownik włącza je po wybraniu pliku (zgoda, art. 6 ust. 1 lit. a RODO). Liczbę filmów do rozpoznania wybiera suwakiem (100–3000).
+- Brak ciasteczek, analityki i zewnętrznych zasobów: fonty są hostowane lokalnie, a CSP pozwala tylko na `'self'`.
+- Porównanie zapisuje tylko liczby i top 5 twórców pod skrótem losowego identyfikatora. Linki do udostępnienia nie zawierają nazwy konta, wiadomości ani wyszukiwań i mają `noindex`.
+- **Prawo do usunięcia:** `POST /api/forget` oraz przycisk na stronie `/privacy.html` usuwają dane porównania i linki utworzone w danej przeglądarce.
+- **Retencja:** dane porównań są kasowane po `COMPARE_RETENTION_DAYS` (domyślnie 400 dni), linki po `SHARE_RETENTION_DAYS` (domyślnie 365 dni). Sprzątanie działa automatycznie raz na dobę.
+- Adresy IP trzymamy tylko w pamięci, do 1 godziny, na potrzeby limitów zapytań.
+
+**Przed publicznym uruchomieniem ustaw `CONTROLLER_NAME` i `CONTACT_EMAIL`.** Polityka prywatności musi podawać administratora danych i kontakt. Bez nich serwer wypisuje ostrzeżenie, a strona oznacza brakujące pola. Polityka jest szablonem przygotowanym w dobrej wierze, a nie poradą prawną. Jeśli serwis ma mieć dużo użytkowników, warto dać ją do przejrzenia prawnikowi.
 
 ## API serwera
 
@@ -61,7 +66,8 @@ Instagram → Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia
 |---|---|
 | `POST /api/oembed` | Proxy do oEmbed TikToka z cache na dysku, kolejką i limitem per IP |
 | `POST /api/compare` | Anonimowe porównanie (slajd pojawia się od `MIN_COMPARE` osób w danym roku) |
-| `POST /api/share` | Zapisuje podsumowanie, zwraca link `/w/:id` |
+| `POST /api/share` | Zapisuje podsumowanie (bez nazwy konta), zwraca link `/w/:id` i klucz do usunięcia |
+| `POST /api/forget` | Usuwa dane porównania i linki danej przeglądarki (RODO art. 17) |
 | `GET /api/health` | Stan serwera |
 
 ## Konfiguracja
@@ -73,6 +79,10 @@ Instagram → Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia
 | `MIN_COMPARE` | `20` | Od ilu osób pokazywać „Ty vs reszta” |
 | `OEMBED_CONCURRENCY` | `8` | Równoległe zapytania do TikToka |
 | `TRUST_PROXY` | (brak) | Ustaw `1` za reverse proxy (IP z `X-Forwarded-For`) |
+| `CONTROLLER_NAME` | (brak) | **Wymagane (RODO):** administrator danych w polityce prywatności |
+| `CONTACT_EMAIL` | (brak) | **Wymagane (RODO):** kontakt w sprawach danych |
+| `COMPARE_RETENTION_DAYS` | `400` | Po ilu dniach kasować dane porównań |
+| `SHARE_RETENTION_DAYS` | `365` | Po ilu dniach kasować linki |
 
 ## Struktura
 

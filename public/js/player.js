@@ -62,7 +62,7 @@ function show(i, dir){
     const d = parseFloat(getComputedStyle(x).animationDelay) * 1000 || 0;
     setTimeout(() => { if (el.isConnected) Sound.sfx(x.classList.contains('slam') && s.fx?.boom ? 'boom' : 'pop'); }, d + 120);
   });
-  if (s.fx?.c) setTimeout(() => { if (el.isConnected){ Fx.confetti({colors:[s.acc, s.fg, C.lime, C.pink, C.sun]}); Sound.sfx('sparkle'); } }, 1500);
+  if (s.fx?.c) setTimeout(() => { if (el.isConnected){ Fx.confetti({colors:[s.acc, s.fg, C.lime, C.pink, C.sun]}); } }, 1500);
   s.onShow && s.onShow(el);
   return true;
 }
@@ -77,7 +77,7 @@ function animateCount(el, delay = 0){
       if (!el.isConnected) return;
       const k = Math.min(1, (now - st) / d), e = 1 - Math.pow(1 - k, 4);
       el.textContent = fmt(to * e);
-      if (k < 1){ Sound.sfx('tick'); requestAnimationFrame(f); }
+      if (k < 1) requestAnimationFrame(f);
       else el.classList.add('done');
     })(st);
   }, delay);

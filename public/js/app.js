@@ -5,16 +5,19 @@ const LD_MSGS = ['Liczę wszystkie „jeszcze tylko jeden”…', 'Sprawdzam, ko
 
 async function prepare(year){
   const inY = arr => year === 'all' ? arr : arr.filter(x => x.date.getFullYear() === year);
-  const samples = {watch: sample(inY(DATA.watch).filter(x => vidId(x.link)), 260), likes: sample(inY(DATA.likes).filter(x => vidId(x.link)), 140)};
+  // liczba filmów do rozpoznania wybrana przez użytkownika: ~2/3 z historii oglądania, ~1/3 z polubień
+  const N = sampleSize(), nW = Math.round(N * 0.65);
+  const samples = {watch: sample(inY(DATA.watch).filter(x => vidId(x.link)), nW), likes: sample(inY(DATA.likes).filter(x => vidId(x.link)), N - nW)};
   const need = samples.watch.concat(samples.likes).filter(x => !META.has(vidId(x.link)));
   showLoader(true);
   if ($('#enrichChk').checked && ENRICH_OK !== false && need.length){
     abortEnrich = false;
     let mi = 0; $('#ldTitle').textContent = 'Grzebię w Twoim feedzie…';
     const iv = setInterval(() => swapTitle(LD_MSGS[mi++ % LD_MSGS.length]), 2400);
-    await enrich(need, (d, t, ok) => {
-      $('#ldBar i').style.width = (d / t * 100) + '%';
-      $('#ldCount').textContent = fmt(d); $('#ldMsg').textContent = `z ${fmt(t)} filmów · rozpoznano ${fmt(ok)}`;
+    // bez liczb, które zdradzałyby wynik: tylko procent postępu
+    await enrich(need, (d, t) => {
+      const pct = Math.round(d / t * 100);
+      $('#ldBar i').style.width = pct + '%'; $('#ldCount').textContent = pct + '%';
     });
     clearInterval(iv);
     if (ENRICH_OK === false) status('Nie udało się pobrać twórców z TikToka. Reszta statystyk działa.', true);
@@ -29,8 +32,10 @@ async function prepare(year){
 function showLoader(on){
   if (on){
     $('#landing').classList.add('hidden'); $('#story').classList.add('hidden'); $('#loader').classList.remove('hidden');
-    $('#ldBar i').style.width = '0';
-    $('#ldCount').textContent = fmt(DATA.watch.length); $('#ldMsg').textContent = 'filmów w Twojej historii';
+    $('#ldBar i').style.width = '0'; $('#ldCount').textContent = '';
+    const enriching = $('#enrichChk').checked;
+    $('#ldMsg').textContent = enriching ? 'rozpoznaję twórców i tematy' : 'liczę';
+    $('#ldBar').classList.toggle('hidden', !enriching); $('#ldSkip').classList.toggle('hidden', !enriching);
   } else $('#loader').classList.add('hidden');
 }
 function swapTitle(t){ const el = $('#ldTitle'); el.classList.remove('swap'); el.getBoundingClientRect(); el.textContent = t; el.classList.add('swap'); }
@@ -88,11 +93,36 @@ function run(json){ runData(parseExport(json)); }
 function runData(D){
   DATA = D; YEARS = yearsIn(DATA);
   if (!YEARS.length) return status('Nie znalazłem w plikach żadnej aktywności z datami. Sprawdź, czy to eksport z TikToka albo Instagrama w formacie JSON.', true);
-  status(''); prepare(YEARS[0]);
+  status(''); showSetup();
 }
 
+/* ---------- krok ustawień: dobrowolne zgody + wielkość próbki ---------- */
+const sampleSize = () => Number($('#sampleN').value) || 500;
+function showSetup(){
+  const ig = DATA.platform === 'instagram';
+  // Instagram podaje autorów w eksporcie, więc nie ma czego wysyłać do TikToka
+  $('#enrichBlock').classList.toggle('hidden', ig || !DATA.watch.some(x => vidId(x.link)));
+  $('#cmpRow').classList.toggle('hidden', !API);
+  $('#enrichChk').checked = false; $('#cmpChk').checked = false;
+  $('#drop').classList.add('hidden'); $('#setup').classList.remove('hidden');
+  updateSample();
+  $('#setup').scrollIntoView({behavior:'smooth', block:'center'});
+}
+function updateSample(){
+  const n = sampleSize(), avail = DATA ? DATA.watch.length + DATA.likes.length : n;
+  $('#sampleOut').textContent = fmt(Math.min(n, avail)) + ' filmów';
+  const sec = Math.max(5, Math.round(Math.min(n, avail) / 25));   // ~25 filmów/s przez serwer
+  $('#sampleEta').textContent = sec < 60 ? `ok. ${sec} s` : `ok. ${Math.round(sec/60)} min`;
+  $('#sampleBox').classList.toggle('off', !$('#enrichChk').checked);
+  localStorage.setItem('sw_sample', n);
+}
+$('#sampleN').value = localStorage.getItem('sw_sample') || 500;
+$('#sampleN').oninput = updateSample;
+$('#enrichChk').onchange = updateSample;
+$('#goBtn').onclick = () => { Sound.unlock(); prepare(YEARS[0]); };
+$('#cancelBtn').onclick = () => { DATA = null; $('#setup').classList.add('hidden'); $('#drop').classList.remove('hidden'); fileIn.value = ''; };
+
 /* ---------- strona startowa ---------- */
-if (!API) $('#cmpRow').classList.add('hidden');
 const fileIn = $('#file'), drop = $('#drop');
 drop.onclick = () => { Sound.unlock(); fileIn.click(); };
 drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') fileIn.click(); };
