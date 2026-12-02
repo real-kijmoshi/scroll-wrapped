@@ -281,7 +281,7 @@ const server = http.createServer(async (req, res) => {
       const items = (Array.isArray(body.items) ? body.items : []).slice(0, 60)
         .map(x => ({ id: String(x?.id || ''), link: String(x?.link || '') })).filter(x => /^\d{6,25}$/.test(x.id));
       const uncached = items.filter(x => cacheGet(x.id) === undefined).length;
-      if (!allow(ip, 'oe', uncached, 8000)) return send(res, 429, { error: 'Za dużo zapytań, spróbuj za godzinę.' });
+      if (!allow(ip, 'oe', uncached, 25000)) return send(res, 429, { error: 'Za dużo zapytań, spróbuj za godzinę.' });
       const out = {};
       await Promise.all(items.map(async x => { out[x.id] = await resolveVideo(x.id, x.link); }));
       if (uncached) bump('oembed', uncached);
@@ -337,7 +337,7 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req, 2e3);
       if (b.type === 'start') {
         bump('starts'); bump(b.platform === 'instagram' ? 'instagram' : 'tiktok');
-        if (b.enrich) { bump('enrich'); bump('sampleSum', Math.min(3000, Math.max(0, Number(b.sample) || 0))); }
+        if (b.enrich) { bump('enrich'); bump('sampleSum', Math.min(20000, Math.max(0, Number(b.sample) || 0))); }
         if (b.compare) bump('compare');
       }
       return send(res, 204, '');

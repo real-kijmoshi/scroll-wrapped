@@ -50,9 +50,12 @@ em,.serif{font-family:var(--S);font-style:italic;font-weight:400;letter-spacing:
 .sample{margin:14px 0 0 32px;max-width:520px;transition:opacity .2s}
 .sample.off{opacity:.35;pointer-events:none}
 .sample-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
-.sample-row output{font-weight:800;font-size:20px}
+.sample-row output{font-weight:800;font-size:20px;white-space:nowrap}
 .sample-row.hint{font-family:var(--M);font-size:11px;opacity:.6;margin-top:4px}
-#sampleN{width:100%;margin-top:8px;accent-color:var(--ink)}
+#sampleN,#samplePct{width:100%;margin-top:8px;accent-color:var(--ink)}
+.seg-mode{display:inline-flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.seg-mode button{border:0;background:transparent;padding:7px 12px;font-size:13px;cursor:pointer}
+.seg-mode button[aria-pressed="true"]{background:var(--ink);color:var(--cream)}
 .setup-go{display:flex;align-items:center;gap:18px;margin-top:24px;flex-wrap:wrap}
 .linkish{background:none;border:0;font-size:14px;text-decoration:underline;padding:0;opacity:.75}
 .part{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:40px 0;border-top:1px solid var(--ink)}

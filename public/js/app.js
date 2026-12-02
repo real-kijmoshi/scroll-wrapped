@@ -5,9 +5,10 @@ const LD_MSGS = ['Liczę wszystkie „jeszcze tylko jeden”…', 'Sprawdzam, ko
 
 async function prepare(year){
   const inY = arr => year === 'all' ? arr : arr.filter(x => x.date.getFullYear() === year);
-  // liczba filmów do rozpoznania wybrana przez użytkownika: ~2/3 z historii oglądania, ~1/3 z polubień
-  const N = sampleSize(), nW = Math.round(N * 0.65);
-  const samples = {watch: sample(inY(DATA.watch).filter(x => vidId(x.link)), nW), likes: sample(inY(DATA.likes).filter(x => vidId(x.link)), N - nW)};
+  // ile filmów rozpoznać: stała liczba (~2/3 z historii, ~1/3 z polubień) albo procent historii z danego roku
+  const pool = {watch: inY(DATA.watch).filter(x => vidId(x.link)), likes: inY(DATA.likes).filter(x => vidId(x.link))};
+  const {nW, nL} = sampleSplit(pool.watch.length, pool.likes.length);
+  const samples = {watch: sample(pool.watch, nW), likes: sample(pool.likes, nL)};
   // pierwszy film roku rozpoznajemy zawsze (slajd „pierwszy film”), ale nie wliczamy go do próbki
   let firstW = null; for (const x of inY(DATA.watch)) if (vidId(x.link) && (!firstW || x.date < firstW.date)) firstW = x;
   const need = samples.watch.concat(samples.likes, firstW ? [firstW] : []).filter(x => !META.has(vidId(x.link)));
@@ -100,7 +101,21 @@ function runData(D){
 }
 
 /* ---------- krok ustawień: dobrowolne zgody + wielkość próbki ---------- */
-const sampleSize = () => Number($('#sampleN').value) || 500;
+const MAX_SAMPLE = 20000;   // ok. 13 min przy ~25 filmach/s
+let sampleMode = localStorage.getItem('sw_sample_mode') === 'pct' ? 'pct' : 'count';
+// Podział próbki między historię oglądania i polubienia; w trybie procentowym ten sam procent z obu
+function sampleSplit(w, l){
+  if (sampleMode === 'pct'){
+    const p = (Number($('#samplePct').value) || 5) / 100;
+    let nW = Math.round(w * p), nL = Math.round(l * p);
+    const k = Math.min(1, MAX_SAMPLE / Math.max(1, nW + nL));
+    return {nW: Math.round(nW * k), nL: Math.round(nL * k)};
+  }
+  const N = Number($('#sampleN').value) || 500, nW = Math.min(w, Math.round(N * 0.65));
+  return {nW, nL: Math.min(l, N - nW)};
+}
+const yearPool = () => { const y = YEARS[0], f = x => vidId(x.link) && x.date.getFullYear() === y; return [DATA.watch.filter(f).length, DATA.likes.filter(f).length]; };
+const sampleSize = () => { const {nW, nL} = sampleSplit(...yearPool()); return nW + nL; };
 function showSetup(){
   const ig = DATA.platform === 'instagram';
   // Instagram podaje autorów w eksporcie, więc nie ma czego wysyłać do TikToka
@@ -112,15 +127,22 @@ function showSetup(){
   $('#setup').scrollIntoView({behavior:'smooth', block:'center'});
 }
 function updateSample(){
-  const n = sampleSize(), avail = DATA ? DATA.watch.length + DATA.likes.length : n;
-  $('#sampleOut').textContent = fmt(Math.min(n, avail)) + ' filmów';
-  const sec = Math.max(5, Math.round(Math.min(n, avail) / 25));   // ~25 filmów/s przez serwer
+  if (!DATA) return;
+  const pct = sampleMode === 'pct', [w, l] = yearPool(), n = sampleSize();
+  $('#sampleN').hidden = pct; $('#samplePct').hidden = !pct;
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === sampleMode));
+  $('#sampleLabel').textContent = pct ? `${$('#samplePct').value}% Twoich filmów z ${YEARS[0]}` : 'Ile filmów sprawdzić';
+  const capped = pct && Math.round((w + l) * $('#samplePct').value / 100) > MAX_SAMPLE;
+  $('#sampleOut').textContent = fmt(n) + ' filmów' + (capped ? ' (limit)' : '');
+  const sec = Math.max(5, Math.round(n / 25));   // ~25 filmów/s przez serwer
   $('#sampleEta').textContent = sec < 60 ? `ok. ${sec} s` : `ok. ${Math.round(sec/60)} min`;
   $('#sampleBox').classList.toggle('off', !$('#enrichChk').checked);
-  localStorage.setItem('sw_sample', n);
+  localStorage.setItem('sw_sample', $('#sampleN').value); localStorage.setItem('sw_sample_pct', $('#samplePct').value); localStorage.setItem('sw_sample_mode', sampleMode);
 }
 $('#sampleN').value = localStorage.getItem('sw_sample') || 500;
-$('#sampleN').oninput = updateSample;
+$('#samplePct').value = localStorage.getItem('sw_sample_pct') || 5;
+$('#sampleN').oninput = updateSample; $('#samplePct').oninput = updateSample;
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { sampleMode = b.dataset.mode; updateSample(); });
 $('#enrichChk').onchange = updateSample;
 $('#goBtn').onclick = () => {
   Sound.unlock();
