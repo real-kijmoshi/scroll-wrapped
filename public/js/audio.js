@@ -4,9 +4,9 @@
    bez szumowych perkusjonaliów i ostrych częstotliwości. Domyślnie cicho. */
 const Sound = (() => {
   let ctx = null, master, music, sfxBus, filter, delay;
-  let muted = localStorage.getItem('sw_muted') === '1';
+  let muted = localStorage.getItem('sw_muted') !== '0';   // domyślnie wyciszone; włącza się przyciskiem
   let playing = false, nextT = 0, step = 0, timer = null, energy = 0;
-  const VOL = 0.32;                      // głośność całości
+  const VOL = 0.2;                      // głośność całości
   const BPM = 82, EIGHTH = 60 / BPM / 2;
   // Fmaj7 – Em7 – Dm7 – Cmaj7: ciepłe, spokojne akordy (MIDI)
   const CHORDS = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]];

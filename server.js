@@ -227,6 +227,14 @@ function readBody(req, max) {
 const STATS_F = path.join(DATA, 'stats.json');
 const stats = loadJSON(STATS_F, { days: {} });
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+// wersja = numer z package.json + skrót plików frontendu; zmienia się przy każdej zmianie kodu,
+// więc przeglądarki i CDN-y zawsze pobierają świeże JS/CSS (?v=...)
+const VERSION = (() => {
+  const h = crypto.createHash('sha256');
+  for (const dir of ['js', 'css']) for (const f of fs.readdirSync(path.join(PUB, dir)).sort()) h.update(f).update(fs.readFileSync(path.join(PUB, dir, f)));
+  let v = '0'; try { v = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version; } catch {}
+  return v + '-' + h.digest('hex').slice(0, 7);
+})();
 const today = () => new Date().toISOString().slice(0, 10);
 let saltDay = '', salt = '', seen = new Set();
 function day() {
@@ -314,7 +322,7 @@ const server = http.createServer(async (req, res) => {
       bump('forgets');
       return send(res, 200, { ok: true, compare, shares });
     }
-    if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, cached: cache.size, submissions: Object.keys(subs).length });
+    if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, version: VERSION, cached: cache.size, submissions: Object.keys(subs).length });
     if (req.method === 'GET' && url.pathname.startsWith('/w/')) {
       const id = url.pathname.slice(3);
       if (!SHARE_ID.test(id)) return send(res, 404, 'Nie ma takiej strony', 'text/plain; charset=utf-8');
@@ -365,13 +373,18 @@ const server = http.createServer(async (req, res) => {
         .replaceAll('{{COMPARE_DAYS}}', String(COMPARE_RETENTION_DAYS)).replaceAll('{{SHARE_DAYS}}', String(SHARE_RETENTION_DAYS)), TYPES['.html']);
     }
     if (req.method === 'GET' || req.method === 'HEAD') {
-      if (url.pathname === '/' || url.pathname === '/index.html') countVisit(req, String(req.headers.host || '').split(':')[0].replace(/^www\./, ''));
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        countVisit(req, String(req.headers.host || '').split(':')[0].replace(/^www\./, ''));
+        const html = (await fsp.readFile(path.join(PUB, 'index.html'), 'utf8')).replaceAll('{{V}}', VERSION);
+        res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-cache', ...SEC });
+        return res.end(req.method === 'HEAD' ? undefined : html);
+      }
       const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
       const file = path.normalize(path.join(PUB, rel));
       if (!file.startsWith(PUB + path.sep)) return send(res, 403, 'forbidden', 'text/plain');
       const data = await fsp.readFile(file).catch(() => null);
       if (!data) return send(res, 404, 'not found', 'text/plain');
-      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', ...SEC });
+      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': url.searchParams.get('v') === VERSION || /\.woff2$/.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache', ...SEC });
       return res.end(req.method === 'HEAD' ? undefined : data);
     }
     send(res, 405, { error: 'method not allowed' });
@@ -402,4 +415,4 @@ async function prune() {
 prune(); setInterval(prune, 864e5).unref();
 if (!CONTROLLER_NAME || !CONTACT_EMAIL) console.warn('UWAGA (RODO): ustaw CONTROLLER_NAME i CONTACT_EMAIL, żeby polityka prywatności podawała administratora danych.');
 
-server.listen(PORT, () => console.log(`Scroll Wrapped działa: http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Scroll Wrapped ${VERSION} działa: http://localhost:${PORT}`));
