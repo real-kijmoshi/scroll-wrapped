@@ -1,0 +1,196 @@
+"use strict";
+/* Rdzeń: narzędzia, tematy, parser eksportu, statystyki, persona */
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString('pl-PL');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTHS = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const MONTHS_GEN = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const M_SHORT = ['S','L','M','K','M','C','L','S','W','P','L','G'];
+const DOW_ACC = ['niedziele','poniedziałki','wtorki','środy','czwartki','piątki','soboty'];
+const DOW_SHORT = ['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
+const AVG_SEC = 30;
+const C = {ink:'#0b0b0f',cream:'#f4efe6',lime:'#c6ff2e',pink:'#ff2e63',blue:'#2a2aff',orange:'#ff5a1f',sun:'#ffd23f',lilac:'#7c4dff',blush:'#ffc6e5',night:'#0f0c2e',green:'#00704a',cyan:'#9be7ff'};
+const plural = (n, one, few, many) => { n = Math.abs(Math.round(n)); if (n === 1) return one; const l = n%10, t = n%100; return (l>=2&&l<=4&&(t<12||t>14)) ? few : many; };
+const dateNice = k => { const [,m,d] = k.split('-').map(Number); return `${d} ${MONTHS_GEN[m-1]}`; };
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const sample = (a, n) => a.length <= n ? a.slice() : shuffle(a).slice(0, n);
+const vidId = link => (String(link||'').match(/video\/(\d{6,})/) || [])[1] || null;
+
+/* ============ TEMATY ============ */
+const TOPICS = {
+  food:{l:'Jedzenie',e:'🍜',k:'food foodtok foodie recipe recipes przepis przepisy jedzenie cooking gotowanie kuchnia ramen pizza baking pieczenie dessert deser mukbang asmrfood obiad śniadanie sniadanie healthyfood easyrecipe kolacja burger sushi pasta makaron ciasto cake pierogi'},
+  fitness:{l:'Siłownia i fit',e:'💪',k:'gym gymtok fitness workout trening siłownia silownia gymmotivation bodybuilding calisthenics running bieganie fit fitnessmotivation powerlifting dieta diet protein cardio redukcji redukcja'},
+  humor:{l:'Humor i memy',e:'😂',k:'funny humor comedy meme memes śmieszne smieszne heheszki żart zart skit relatable prank funnyvideos memy'},
+  gaming:{l:'Gaming',e:'🎮',k:'gaming gamer gamers fortnite minecraft roblox valorant cs2 csgo counterstrike gta gta6 leagueoflegends fifa eafc twitch gamingtiktok ps5 xbox nintendo pokemon genshin streamer clutch'},
+  beauty:{l:'Beauty',e:'💄',k:'makeup skincare beauty grwm nails paznokcie makijaż makijaz hair włosy wlosy glowup skincareroutine makeuptutorial hairstyle perfume perfumy'},
+  fashion:{l:'Moda',e:'👟',k:'fashion outfit outfits ootd style moda streetwear outfitinspo sneakers thrift vintage fashiontiktok styling haul'},
+  music:{l:'Muzyka',e:'🎧',k:'music muzyka song cover rap hiphop singing guitar gitara piano pianino kpop concert koncert newmusic remix producer singer polskirap'},
+  dance:{l:'Taniec',e:'🕺',k:'dance dancing taniec dancechallenge choreography choreo dancer'},
+  animals:{l:'Zwierzaki',e:'🐱',k:'cat cats dog dogs kot kota koty pies psy puppy kitten animals zwierzęta zwierzeta pets catsoftiktok dogsoftiktok kotek piesek animal hamster'},
+  sport:{l:'Sport',e:'⚽',k:'football soccer piłka pilka piłkanożna pilkanozna nba basketball ufc mma f1 formula1 sport sports messi ronaldo lewandowski tennis tenis volleyball siatkówka siatkowka ekstraklasa championsleague goal'},
+  education:{l:'Wiedza i nauka',e:'📚',k:'learn learnontiktok edukacja nauka science history historia facts ciekawostki ciekawostka didyouknow matura studytok study school szkoła szkola books booktok książki ksiazki psychology psychologia space kosmos'},
+  travel:{l:'Podróże',e:'✈️',k:'travel traveltok podróże podroze trip vacation wakacje travelling beach plaża plaza mountains góry gory hotel roadtrip'},
+  tech:{l:'Tech',e:'💻',k:'tech technology iphone apple android ai chatgpt coding programming programowanie setup gadgets pcbuild'},
+  film:{l:'Filmy i seriale',e:'🎬',k:'movie movies film filmy serial seriale netflix series anime marvel edit edits movieclips tvshow scene cinema kino'},
+  cars:{l:'Motoryzacja',e:'🏎️',k:'car cars auto auta samochód samochod bmw audi mercedes motorsport carsoftiktok jdm motocykl motorcycle drift tuning'},
+  diy:{l:'DIY i sztuka',e:'🎨',k:'diy art drawing rysowanie craft handmade painting lifehack lifehacks cleaning sprzątanie sprzatanie decor homedecor artist satisfying'},
+  gossip:{l:'Drama i plotki',e:'☕',k:'drama celebrity news plotki storytime tea gossip'},
+};
+const KW = new Map(); for (const [id,t] of Object.entries(TOPICS)) t.k.split(' ').forEach(w => KW.set(w, id));
+const GENERIC = new Set('fyp foryou foryoupage fy fypシ fypage viral viralvideo trending trend tiktok polska poland dlaciebie xyzbca capcut fypp foru fyppp explore explorepage parati pourtoi duet stitch'.split(' '));
+
+/* ============ PARSOWANIE ============ */
+function parseDate(v){
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return new Date(v < 1e12 ? v*1000 : v);
+  const s = String(v).trim();
+  let d = new Date(s.replace(' ','T') + (/(Z|[+-]\d\d:?\d\d)$/i.test(s) || !/\d\d:\d\d/.test(s) ? '' : 'Z'));
+  if (isNaN(d)) d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+function pick(o, ...names){
+  if (!o || typeof o !== 'object') return undefined;
+  for (const k of Object.keys(o)) if (names.includes(k.toLowerCase().replace(/[\s_]/g,''))) return o[k];
+}
+// pętla zamiast push(...arr): przy 100k+ elementów spread przekracza limit argumentów/stosu
+function addAll(target, items, fn){ for (let i = 0; i < items.length; i++) target.push(fn(items[i])); }
+function parseExport(json){
+  const D = {watch:[],likes:[],favs:[],searches:[],shares:[],comments:[],following:[],followers:[],posts:[],dms:{},username:null};
+  const dateOf = x => parseDate(pick(x,'date','time','timestamp','createtime'));
+  const linkOf = x => pick(x,'link','videolink','url');
+  function classify(arr, path){
+    const items = arr.filter(x => x && typeof x === 'object' && !Array.isArray(x));
+    if (!items.length) return;
+    const p = path.join('/').toLowerCase(), f = items[0];
+    if (p.includes('chat history') || p.includes('direct message')){
+      if (pick(f,'from') !== undefined || pick(f,'content') !== undefined){
+        const name = String(path[path.length-1]).replace(/^chat history with\s*/i,'').replace(/:\s*$/,'').trim() || 'ktoś';
+        addAll(D.dms[name] ||= [], items, x => ({date:dateOf(x), from:String(pick(x,'from')??''), content:String(pick(x,'content')??'')}));
+      }
+      return;
+    }
+    if (pick(f,'searchterm') !== undefined){ addAll(D.searches, items, x => ({date:dateOf(x), term:String(pick(x,'searchterm')||'').trim()})); return; }
+    if (p.includes('comment') && pick(f,'comment') !== undefined){ addAll(D.comments, items, x => ({date:dateOf(x), text:String(pick(x,'comment')||'')})); return; }
+    const simple = t => addAll(t, items, x => ({date:dateOf(x), link:linkOf(x), user:pick(x,'username','uniqueid')}));
+    if (p.includes('browsing') || p.includes('watch history')) return simple(D.watch);
+    if (p.includes('like list') || p.includes('liked')) return simple(D.likes);
+    if (p.includes('favorite video') || p.includes('favourite video')) return simple(D.favs);
+    if (p.includes('share history')) return simple(D.shares);
+    if (p.includes('follower') || p.includes('fans')) return simple(D.followers);
+    if (p.includes('following')) return simple(D.following);
+    if ((/^(video|post)s?\//.test(p) || p.includes('/posts') || p.includes('/videos')) && linkOf(f) !== undefined) return simple(D.posts);
+  }
+  (function walk(n, path){
+    if (Array.isArray(n)) return classify(n, path);
+    if (n && typeof n === 'object') for (const [k,v] of Object.entries(n)){
+      if (!D.username && typeof v === 'string' && /^user\s?name$/i.test(k) && path.join('/').toLowerCase().includes('profile')) D.username = v;
+      walk(v, path.concat(k));
+    }
+  })(json, []);
+  for (const k of ['watch','likes','favs','searches','shares','comments','following','followers','posts']) D[k] = D[k].filter(x => x.date);
+  for (const k of Object.keys(D.dms)){ D.dms[k] = D.dms[k].filter(x => x.date); if (!D.dms[k].length) delete D.dms[k]; }
+  // "ja" w wiadomościach = nadawca obecny w największej liczbie czatów (albo nazwa z profilu)
+  const chatsBy = {};
+  for (const arr of Object.values(D.dms)) new Set(arr.map(m => m.from.toLowerCase())).forEach(f => chatsBy[f] = (chatsBy[f]||0)+1);
+  D.me = (D.username || '').toLowerCase() || (Object.entries(chatsBy).sort((a,b)=>b[1]-a[1])[0]||[''])[0];
+  return D;
+}
+function yearsIn(D){
+  const c = {}; const add = arr => arr.forEach(x => { const y = x.date.getFullYear(); c[y] = (c[y]||0)+1; });
+  ['watch','likes','favs','searches','shares','comments','following','followers','posts'].forEach(k => add(D[k]));
+  Object.values(D.dms).forEach(add);
+  return Object.keys(c).map(Number).sort((a,b)=>b-a);
+}
+
+function topicOf(title){
+  const low = title.toLowerCase();
+  const tags = (low.match(/#[\p{L}\p{N}_]+/gu) || []).map(t => t.slice(1));
+  const words = low.match(/[\p{L}\p{N}]+/gu) || [];
+  const score = {};
+  tags.forEach(t => { const id = KW.get(t); if (id) score[id] = (score[id]||0) + 2; });
+  words.forEach(w => { const id = KW.get(w); if (id) score[id] = (score[id]||0) + 1; });
+  const best = Object.entries(score).sort((a,b)=>b[1]-a[1])[0];
+  return {topic: best ? best[0] : null, tags: tags.filter(t => !GENERIC.has(t) && t.length > 2)};
+}
+
+/* ============ STATYSTYKI ============ */
+const STOP = new Set('jest jestem jesteś jakby tylko bardzo może mogę także tego tych które który która takie taki teraz kiedy gdzie było była były będzie będę mnie tobie ciebie sobie jeszcze więc zawsze nawet dlaczego czemu wszystko wszyscy przez przed potem tutaj chyba właśnie żeby albo nigdy ktoś coś ten też this that with have just like your what when from they them their there were will would about really dont'.split(' '));
+const isTikLink = s => /tiktok(v)?\.com|vm\.tiktok/i.test(s);
+
+function compute(D, year, samples){
+  const inY = arr => year === 'all' ? arr : arr.filter(x => x.date.getFullYear() === year);
+  const W = inY(D.watch), S = {year, username:D.username};
+  S.watch = W.length; S.minutes = W.length * AVG_SEC / 60;
+  const byDay = new Map(), byMonth = Array(12).fill(0), byHour = Array(24).fill(0), byDow = Array(7).fill(0);
+  const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  for (const {date:d} of W){ const k = key(d); byDay.set(k,(byDay.get(k)||0)+1); byMonth[d.getMonth()]++; byHour[d.getHours()]++; byDow[d.getDay()]++; }
+  Object.assign(S, {byMonth, byHour, byDow, activeDays:byDay.size});
+  let top = null; for (const [k,v] of byDay) if (!top || v > top[1]) top = [k,v]; S.topDay = top;
+  const days = [...byDay.keys()].sort(); let best = 0, cur = 0, prev = null;
+  for (const k of days){ const t = Date.parse(k+'T12:00:00'); cur = (prev !== null && Math.round((t-prev)/864e5) === 1) ? cur+1 : 1; if (cur > best) best = cur; prev = t; }
+  S.streak = best;
+  S.peakHour = byHour.indexOf(Math.max(...byHour)); S.peakMonth = byMonth.indexOf(Math.max(...byMonth)); S.peakDow = byDow.indexOf(Math.max(...byDow));
+  S.nightShare = W.length ? (byHour.slice(0,5).reduce((a,b)=>a+b,0) + byHour[23]) / W.length : 0;
+  S.likes = inY(D.likes).length; S.favs = inY(D.favs).length; S.shares = inY(D.shares).length; S.posts = inY(D.posts).length;
+  S.newFollowing = inY(D.following).length; S.newFollowers = inY(D.followers).length;
+
+  const srch = inY(D.searches).filter(s => s.term); S.searches = srch.length;
+  const sc = {}, disp = {}; srch.forEach(s => { const k = s.term.toLowerCase(); sc[k] = (sc[k]||0)+1; disp[k] ||= s.term; });
+  S.topSearches = Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v]) => [disp[k], v]);
+
+  const com = inY(D.comments); S.comments = com.length; const ec = {}, wc = {};
+  com.forEach(c => {
+    (c.text.match(/\p{Extended_Pictographic}/gu)||[]).forEach(e => ec[e] = (ec[e]||0)+1);
+    (c.text.toLowerCase().replace(/@\S+/g,'').match(/[\p{L}']{4,}/gu)||[]).forEach(w => { if (!STOP.has(w)) wc[w] = (wc[w]||0)+1; });
+  });
+  S.topEmoji = Object.entries(ec).sort((a,b)=>b[1]-a[1]).slice(0,5).map(e => e[0]);
+  S.topWords = Object.entries(wc).sort((a,b)=>b[1]-a[1]).slice(0,6).map(w => w[0]);
+
+  // ludzie z wiadomości
+  S.people = Object.entries(D.dms).map(([name, arr]) => {
+    const m = inY(arr); if (!m.length) return null;
+    const mine = m.filter(x => x.from.toLowerCase() === D.me).length;
+    const vids = m.filter(x => isTikLink(x.content)).length;
+    const em = {}; m.forEach(x => (x.content.match(/\p{Extended_Pictographic}/gu)||[]).forEach(e => em[e] = (em[e]||0)+1));
+    const late = m.filter(x => { const h = x.date.getHours(); return h >= 23 || h < 4; }).length;
+    return {name, total:m.length, mine, vids, emoji:(Object.entries(em).sort((a,b)=>b[1]-a[1])[0]||[])[0], late};
+  }).filter(Boolean).sort((a,b) => (b.total + b.vids*3) - (a.total + a.vids*3)).slice(0,5);
+
+  // twórcy i tematy
+  const followSet = new Set(D.following.map(f => String(f.user||'').toLowerCase()).filter(Boolean));
+  const ws = samples.watch.map(x => META.get(vidId(x.link))).filter(Boolean);
+  const ls = samples.likes.map(x => META.get(vidId(x.link))).filter(Boolean);
+  const byWatch = ws.length >= 20, base = byWatch ? ws : ws.concat(ls);
+  const scale = byWatch ? S.watch / samples.watch.filter(x => META.get(vidId(x.link))).length : 1;
+  S.creatorBasis = byWatch ? 'watch' : 'mixed';
+  const cr = {};
+  base.forEach(m => { const k = m.u.toLowerCase(); (cr[k] ||= {u:m.u, n:m.n, c:0, th:[]}).c++; if (m.th && cr[k].th.length < 3) cr[k].th.push(m.th); });
+  const crList = Object.values(cr).sort((a,b)=>b.c-a.c);
+  S.creators = crList.filter(c => c.c >= 2).slice(0,5)
+    .map(c => ({...c, est: Math.round(c.c*scale), follows: followSet.has(c.u.toLowerCase()), followKnown: followSet.size > 0}));
+  const tc = {}, hc = {}; let classified = 0;
+  ws.concat(ls).forEach(m => { const {topic, tags} = topicOf(m.t); if (topic){ tc[topic] = (tc[topic]||0)+1; classified++; } tags.forEach(t => hc[t] = (hc[t]||0)+1); });
+  S.topics = classified >= 5 ? Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,c]) => ({id, ...TOPICS[id], pct: c/classified})) : [];
+  S.topTags = Object.entries(hc).sort((a,b)=>b[1]-a[1]).slice(0,8).map(t => t[0]);
+  S.resolved = ws.length + ls.length;
+  S.newFollowNames = inY(D.following).map(f => f.user).filter(Boolean).slice(-6).reverse();
+  S.persona = persona(S);
+  return S;
+}
+
+function persona(S){
+  const h = S.peakHour;
+  const animal = (S.nightShare > .28 || h >= 23 || h <= 3) ? ['Sowa','f','🦉','Najlepsze filmy zaczynają się po północy.']
+    : h <= 10 ? ['Skowronek','m','🐦','Pierwsze, co robisz rano? Wiadomo.']
+    : h <= 17 ? ['Wiewiórka','f','🐿️','Zbierasz filmiki w każdej przerwie.']
+    : ['Leniwiec','m','🦥','Wieczór, kanapa, FYP. Rytuał.'];
+  const ADJ = {food:['Głodna','Głodny'],fitness:['Wysportowana','Wysportowany'],humor:['Rozbawiona','Rozbawiony'],gaming:['Grająca','Grający'],beauty:['Zadbana','Zadbany'],
+    fashion:['Modna','Modny'],music:['Rozśpiewana','Rozśpiewany'],dance:['Roztańczona','Roztańczony'],animals:['Kocia','Koci'],sport:['Kibicująca','Kibicujący'],
+    education:['Mądra','Mądry'],travel:['Podróżująca','Podróżujący'],tech:['Techniczna','Techniczny'],film:['Serialowa','Serialowy'],cars:['Turbo','Turbo'],
+    diy:['Kreatywna','Kreatywny'],gossip:['Plotkująca','Plotkujący']};
+  const t = S.topics[0]?.id;
+  let adj = t ? ADJ[t] : null;
+  if (!adj){ const r = S.watch ? S.likes/S.watch : 0; adj = r > .12 ? ['Kochliwa','Kochliwy'] : S.searches > 300 ? ['Ciekawska','Ciekawski'] : S.comments > 150 ? ['Gadatliwa','Gadatliwy'] : ['Tajemnicza','Tajemniczy']; }
+  return {name:`${adj[animal[1]==='f'?0:1]} ${animal[0]}`, emoji:animal[2], desc:animal[3]};
+}
+
