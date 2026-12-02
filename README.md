@@ -88,8 +88,8 @@ public/js/fx.js      konfetti, animowane tła, kinetyczna typografia
 public/js/net.js     twórcy (oEmbed), porównanie, linki
 public/js/card.js    karta PNG do udostępnienia
 public/js/instagram.js  parser eksportu Instagrama (beta)
-public/js/demo.js    dane demo (fikcyjne konta)
-public/vendor/       JSZip (MIT), lokalnie zamiast z CDN
+public/js/zip.js     czytnik .zip bez bibliotek (DecompressionStream, ZIP64)
+public/vendor/       JSZip (MIT), tylko awaryjnie dla starych przeglądarek
 ```
 
 ## Licencja

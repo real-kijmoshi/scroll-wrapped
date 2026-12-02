@@ -41,7 +41,6 @@ async function enrichDirect(items, onProg){
   if (okN > 0) ENRICH_OK = true;
 }
 const API = /^https?:$/.test(location.protocol);
-let DEMO = false;
 async function enrich(items, onProg){
   if (!API) return enrichDirect(items, onProg);
   const todo = [...new Map(items.map(x => [vidId(x.link), x.link])).entries()].filter(([id]) => id && !META.has(id));
@@ -70,7 +69,6 @@ function anonToken(){
   return t;
 }
 async function fetchCompare(S){
-  if (DEMO) return {n:1284, enough:true, demo:true, pct:{watch:91,likes:74,comments:58,searches:83,streak:88}, peakHourShare:9, creatorFans: S.creators[0] ? [{u:S.creators[0].u, n:212}] : []};
   if (!API || S.year === 'all' || !S.watch || !$('#cmpChk').checked) return null;
   try {
     const r = await fetch('/api/compare', {method:'POST', headers:{'content-type':'application/json'}, signal:AbortSignal.timeout(5000), body:JSON.stringify({

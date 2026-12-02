@@ -36,20 +36,30 @@ function showLoader(on){
 function swapTitle(t){ const el = $('#ldTitle'); el.classList.remove('swap'); el.getBoundingClientRect(); el.textContent = t; el.classList.add('swap'); }
 $('#ldSkip').onclick = () => { abortEnrich = true; };
 
-function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Nie udało się wczytać biblioteki do ZIP. Rozpakuj plik i wrzuć sam .json.')); document.head.appendChild(s); }); }
+function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL(src, document.baseURI).href; s.onload = ok; s.onerror = () => no(new Error('Twoja przeglądarka nie umie otworzyć .zip. Zaktualizuj ją albo rozpakuj plik i wrzuć same pliki .json.')); document.head.appendChild(s); }); }
+const isWanted = n => /\.json$/i.test(n) && !/__MACOSX|\/\._/.test(n);
+// Pliki JSON z .zip: najpierw wbudowany czytnik, JSZip tylko w starych przeglądarkach
+async function zipJsons(file, onEntry){
+  if (Zip.supported){
+    const all = await Zip.list(file), entries = all.filter(e => !e.dir && isWanted(e.name));
+    const out = [];
+    for (let i = 0; i < entries.length; i++){ onEntry(i, entries.length); out.push({path:entries[i].name, text:await Zip.text(file, entries[i])}); }
+    return {out, other: all.some(e => /\.(txt|html)$/i.test(e.name))};
+  }
+  if (!window.JSZip) await loadScript('vendor/jszip.min.js');
+  const zip = await JSZip.loadAsync(file), files = Object.values(zip.files);
+  const entries = files.filter(f => !f.dir && isWanted(f.name)), out = [];
+  for (let i = 0; i < entries.length; i++){ onEntry(i, entries.length); out.push({path:entries[i].name, text:await entries[i].async('string')}); }
+  return {out, other: files.some(f => /\.(txt|html)$/i.test(f.name))};
+}
 // Wczytuje jeden lub wiele plików (.json albo .zip). Zwraca listę {path, json}.
 async function readFiles(fileList){
   const out = []; let txtOnly = false;
   for (const file of fileList){
     if (/\.zip$/i.test(file.name) || /zip/.test(file.type)){
-      if (!window.JSZip) await loadScript('vendor/jszip.min.js');
-      const zip = await JSZip.loadAsync(file);
-      const entries = Object.values(zip.files).filter(f => !f.dir && /\.json$/i.test(f.name) && !/__MACOSX/.test(f.name));
-      if (!entries.length && Object.values(zip.files).some(f => /\.(txt|html)$/i.test(f.name))) txtOnly = true;
-      for (let i = 0; i < entries.length; i++){
-        status(`Rozpakowuję ${i+1} / ${entries.length}…`);
-        out.push({path:entries[i].name, text:await entries[i].async('string')});
-      }
+      const r = await zipJsons(file, (i, n) => status(`Rozpakowuję ${i+1} / ${n}…`));
+      if (!r.out.length && r.other) txtOnly = true;
+      out.push(...r.out);
     } else if (/\.json$/i.test(file.name) || /json/.test(file.type)){
       out.push({path:file.webkitRelativePath || file.name, text:await file.text()});
     }
@@ -76,47 +86,17 @@ async function handleFiles(fileList){
 const handleFile = f => handleFiles([f]);
 function run(json){ runData(parseExport(json)); }
 function runData(D){
-  DEMO = false;
   DATA = D; YEARS = yearsIn(DATA);
   if (!YEARS.length) return status('Nie znalazłem w plikach żadnej aktywności z datami. Sprawdź, czy to eksport z TikToka albo Instagrama w formacie JSON.', true);
   status(''); prepare(YEARS[0]);
-}
-function runDemo(){
-  Sound.unlock();
-  const {json, metaFor} = demoExport();
-  DATA = parseExport(json); YEARS = yearsIn(DATA);
-  // w demo filmy „rozpoznajemy” lokalnie, bez wysyłania czegokolwiek
-  DATA.watch.concat(DATA.likes).forEach(x => { const id = vidId(x.link); if (id && !META.has(id)) META.set(id, metaFor()); });
-  DEMO = true;
-  prepare(YEARS[0]);
 }
 
 /* ---------- strona startowa ---------- */
 if (!API) $('#cmpRow').classList.add('hidden');
 const fileIn = $('#file'), drop = $('#drop');
-document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { Sound.unlock(); fileIn.click(); });
-document.querySelectorAll('[data-demo]').forEach(b => b.onclick = runDemo);
 drop.onclick = () => { Sound.unlock(); fileIn.click(); };
 drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') fileIn.click(); };
 fileIn.onchange = () => fileIn.files.length && handleFiles(fileIn.files);
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => e.dataTransfer.files.length && handleFiles(e.dataTransfer.files));
-
-// sekcje pojawiają się przy przewijaniu
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.15});
-document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-// pasek postępu przewijania strony
-const prog = $('#scrollProg');
-addEventListener('scroll', () => { const h = document.documentElement; prog.style.transform = `scaleX(${h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)})`; }, {passive:true});
-// karty funkcji lekko się przechylają za kursorem
-document.querySelectorAll('.feat').forEach(c => {
-  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); c.style.setProperty('--rx', ((e.clientY - r.top) / r.height - .5) * -10 + 'deg'); c.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 12 + 'deg'); });
-  c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); });
-});
-// licznik w hero
-(function heroCounter(){
-  const el = $('#heroNum'); if (!el) return; let n = 0; const to = 24726;
-  const st = performance.now();
-  (function f(now){ const k = Math.min(1, (now - st) / 2200), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(f); })(st);
-})();

@@ -206,7 +206,7 @@ function buildSlides(S, years){
       <div class="disp d-m up t1">${w >= 50 ? `Oglądasz więcej niż <span class="hl">${w}%</span> osób` : `<span class="hl">${100-w}%</span> osób ogląda więcej. <em>Balans</em> to Twoja supermoc.`}</div>
       <div class="vs up t2">${rows.map(([l,m]) => `<div class="vr"><span>${l}</span><b>${k.pct[m] >= 50 ? 'top '+Math.max(1,100-k.pct[m])+'%' : 'poniżej średniej'}</b><div class="tr"><i data-left="${k.pct[m]}"></i></div></div>`).join('')}</div>
       <div class="body up t4">${k.peakHourShare < 25 ? `Tylko ${k.peakHourShare}% osób ma złotą godzinę o ${hh}:00.` : `${k.peakHourShare}% osób też najwięcej scrolluje o ${hh}:00.`}${fan ? ` ${at(fan.u)} jest w top 5 u ${fmt(fan.n)} ${plural(fan.n,'innej osoby','innych osób','innych osób')}.` : ''}</div>
-      <div class="fine up t5">Na tle ${fmt(k.n)} ${plural(k.n,'osoby','osób','osób')}, które sprawdziły swój ${S.year}${k.demo ? ' (w demo: dane przykładowe)' : ''}.</div>`});
+      <div class="fine up t5">Na tle ${fmt(k.n)} ${plural(k.n,'osoby','osób','osób')}, które sprawdziły swój ${S.year}.</div>`});
   }
 
   const p = S.persona;
@@ -236,7 +236,7 @@ function buildSlides(S, years){
     </div>
     <div class="endbtns up t3 z">
       <button class="btn" id="saveBtn">Zapisz kartę ↓</button>
-      ${API && !DEMO ? `<button class="btn alt" id="linkBtn">Link ↗</button>` : ''}
+      ${API ? `<button class="btn alt" id="linkBtn">Link ↗</button>` : ''}
       <button class="btn alt" id="replayBtn">Od nowa</button>
       ${years.length > 1 ? `<select id="yearSel"><option value="all">Wszystkie lata</option>${years.map(y => `<option value="${y}" ${y===S.year?'selected':''}>${y}</option>`).join('')}</select>` : ''}
     </div>`,

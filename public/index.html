@@ -7,7 +7,7 @@
 <meta name="description" content="Podsumowanie roku na TikToku jak Spotify Wrapped: twórcy, tematy, złota godzina, BFF i porównanie z innymi. Liczone w Twojej przeglądarce.">
 <meta name="theme-color" content="#0b0b0f">
 <meta property="og:title" content="Scroll Wrapped: Twój rok na TikToku">
-<meta property="og:description" content="Ile filmów obejrzałeś w tym roku? Kogo oglądasz najwięcej? Wrzuć eksport danych i sprawdź.">
+<meta property="og:description" content="Ile godzin zjadł Ci TikTok w tym roku? Kogo oglądasz najwięcej? Wrzuć eksport danych i sprawdź.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,128 +18,74 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="scrollProg"></div>
+<main id="landing">
+  <div class="page">
+    <header class="head"><b>scroll wrapped</b><a href="https://github.com/real-kijmoshi/scroll-wrapped" rel="noopener">kod na GitHubie</a></header>
 
-<main id="landing" class="grain">
-  <nav class="top"><div class="wrap">
-    <a class="logo" href="#"><i>✦</i>Scroll Wrapped</a>
-    <div class="links"><a href="#jak">Jak to działa</a><a href="#prywatnosc">Prywatność</a><a class="gh" href="https://github.com/real-kijmoshi/scroll-wrapped" rel="noopener">GitHub ↗</a></div>
-  </div></nav>
+    <section class="intro">
+      <h1>Ile godzin zjadł Ci TikTok w 2026?</h1>
+      <p>Wrzuć eksport swoich danych z TikToka. Policzymy, kogo oglądasz najczęściej, o której scrollujesz najwięcej, ile trwała Twoja najdłuższa sesja i komu wysyłasz najwięcej filmików. Wynik dostajesz jako krótką opowieść z muzyką, jak podsumowanie roku w Spotify.</p>
 
-  <header class="hero"><div class="wrap">
-    <div>
-      <span class="eyebrow"><b></b>Podsumowanie roku 2026 już jest</span>
-      <h1 class="mega"><span class="kin" id="heroTitle">Twój rok na <span class="o">FYP</span>, <em>bez cenzury.</em></span></h1>
-      <p class="lead">Twórcy, których oglądasz obsesyjnie, tematy, w które wpadasz, Twoja złota godzina i osoba, której wysyłasz najwięcej filmików. Z muzyką, quizami i kartą do wrzucenia na story.</p>
-      <div class="ctas">
-        <a class="btn" href="#wgraj">Wrzuć swoje dane ↓</a>
-        <button class="btn alt" data-demo>▶ Zobacz demo</button>
+      <div id="drop" tabindex="0" role="button" aria-label="Wybierz plik z danymi">
+        <div><b>Upuść tu plik z TikToka</b><small>user_data_tiktok.json albo cały .zip</small></div>
+        <span class="pick">Wybierz plik</span>
       </div>
-      <div class="proof"><span>🔒 liczone w przeglądarce</span><span>🎧 z dźwiękiem</span><span>⚡ 30 sekund</span><span>📸 Instagram Reels (beta)</span></div>
-    </div>
-    <div class="phone-wrap" aria-hidden="true">
-      <div class="phone"><div class="notch"></div><div class="screen">
-        <div class="ms" style="background:var(--lime)"><small>Obejrzane filmy</small><b id="heroNum">0</b><p>To ok. <span style="background:var(--pink);color:#fff;padding:0 4px">206 godzin</span> z kciukiem na ekranie.</p></div>
-        <div class="ms" style="background:var(--ink);color:#fff"><small>Twój twórca nr 1</small><b style="color:var(--pink);font-size:34px">@kuchnia.u.zosi</b><p>ok. 3 479 filmów w tym roku</p></div>
-        <div class="ms" style="background:var(--night);color:#fff"><small>Złota godzina</small><b style="color:var(--lime)">22:00</b><p>26% filmów po 23:00 😴</p></div>
-        <div class="ms" style="background:var(--lilac);color:#fff"><small>Twój typ</small><b style="font-size:40px">🦥 Głodny Leniwiec</b><p>Wieczór, kanapa, FYP.</p></div>
-      </div></div>
-      <div class="sticker" style="width:130px;height:130px;left:2%;top:4%;font-size:17px">
-        <svg viewBox="0 0 100 100"><polygon fill="#ffd23f" points="50,0 59,22 82,12 76,36 100,42 80,57 92,79 68,76 62,100 50,80 38,100 32,76 8,79 20,57 0,42 24,36 18,12 41,22"/></svg><span>TWÓJ<br>ROK<br>2026</span></div>
-      <div class="chip-float" style="right:0;bottom:16%;animation-delay:-2s">🔥 61 dni serii</div>
-      <div class="chip-float" style="left:0;bottom:6%;animation-delay:-1s;background:var(--cyan)">Top 9% widzów</div>
-    </div>
-  </div></header>
-
-  <div class="band" aria-hidden="true"><div>TWÓRCY ✦ TEMATY ✦ ZŁOTA GODZINA ✦ BFF ✦ QUIZY ✦ TY VS RESZTA ✦ TWÓRCY ✦ TEMATY ✦ ZŁOTA GODZINA ✦ BFF ✦ QUIZY ✦ TY VS RESZTA ✦&nbsp;</div></div>
-  <div class="band b2" aria-hidden="true"><div>SCROLL WRAPPED 2026 ✦ JESZCZE TYLKO JEDEN ✦ SCROLL WRAPPED 2026 ✦ JESZCZE TYLKO JEDEN ✦ SCROLL WRAPPED 2026 ✦ JESZCZE TYLKO JEDEN ✦&nbsp;</div></div>
-
-  <section class="sec" id="wgraj"><div class="wrap">
-    <div class="upload reveal">
-      <div>
-        <span class="kick">Krok 1 z 1</span>
-        <h2>Wrzuć eksport.<br><em>Resztę</em> robimy my.</h2>
-        <p style="line-height:1.5;opacity:.8;max-width:420px">Plik z TikToka (format JSON albo .zip). Masz eksport z Instagrama? Też zadziała (beta). Nie masz go jeszcze? <a href="#jak">Zobacz, jak go pobrać</a>. W międzyczasie odpal demo.</p>
-        <label class="opt-row"><input type="checkbox" id="enrichChk" checked>
-          <span>Rozpoznaj twórców i tematy. Próbka linków do filmów idzie do publicznego oEmbed TikToka, żeby odczytać autora i hasztagi.</span></label>
-        <label class="opt-row" id="cmpRow"><input type="checkbox" id="cmpChk" checked>
-          <span>Porównaj mnie anonimowo z innymi. Na serwer trafiają tylko liczby, bez nazwy konta, wiadomości i wyszukiwań.</span></label>
+      <input id="file" type="file" accept=".json,.zip,application/json,application/zip" multiple hidden>
+      <div class="opts-l">
+        <label><input type="checkbox" id="enrichChk" checked><span>Rozpoznaj twórców i tematy. Wymaga wysłania do TikToka losowej próbki numerów filmów.</span></label>
+        <label id="cmpRow"><input type="checkbox" id="cmpChk" checked><span>Porównaj mnie anonimowo z innymi. Na serwer trafia kilka liczb, bez nazwy konta i treści.</span></label>
       </div>
+      <div id="status" role="status"></div>
+    </section>
+
+    <section class="part" id="jak">
+      <div class="no">01</div>
       <div>
-        <div id="drop" tabindex="0" role="button" aria-label="Wybierz plik z danymi">
-          <div class="ic">📦</div>
-          <b>Upuść plik tutaj</b>
-          <small>user_data_tiktok.json · .zip</small>
+        <h2>Skąd wziąć plik</h2>
+        <ol>
+          <li>W aplikacji TikTok: Profil → ☰ → Ustawienia i prywatność → Konto → Pobierz swoje dane.</li>
+          <li>Wybierz format <b>JSON</b> (nie TXT) i zakres „Wszystkie dane”, potem „Poproś o dane”.</li>
+          <li>Gdy plik będzie gotowy (zwykle po kilku godzinach), pobierz go z zakładki „Pobierz dane” i wrzuć wyżej. Nie trzeba go rozpakowywać.</li>
+        </ol>
+        <p class="aside">Instagram (beta): Centrum kont → Twoje informacje i uprawnienia → Pobierz swoje informacje, format JSON. Wrzuć cały .zip.</p>
+      </div>
+    </section>
+
+    <section class="part">
+      <div class="no">02</div>
+      <div>
+        <h2>Co zobaczysz</h2>
+        <div class="list">
+          <div><b>Twórcy</b>Kogo oglądasz najwięcej, także konta, których nie obserwujesz.</div>
+          <div><b>Tematy</b>Jaki procent Twojego feedu to jedzenie, memy, gaming i reszta.</div>
+          <div><b>Czas</b>Liczony z odstępów między filmami, z podziałem na sesje.</div>
+          <div><b>Najdłuższa sesja</b>Kiedy i ile filmów poleciało bez przerwy.</div>
+          <div><b>Złota godzina</b>Pora dnia, rekordowy dzień i najdłuższa seria dni.</div>
+          <div><b>Wiadomości</b>Z kim piszesz najwięcej i komu wysyłasz filmiki.</div>
         </div>
-        <input id="file" type="file" accept=".json,.zip,application/json,application/zip" multiple hidden>
-        <div class="btns"><button class="btn" data-pick>Wybierz plik</button><button class="btn dark" data-demo>▶ Demo</button></div>
-        <div id="status" role="status"></div>
       </div>
-    </div>
-  </div></section>
+    </section>
 
-  <section class="sec" style="padding-top:20px"><div class="wrap">
-    <span class="kick reveal">Co znajdziesz w środku</span>
-    <h2 class="reveal">Więcej niż <em>liczby.</em></h2>
-    <div class="feats">
-      <div class="feat reveal"><span class="e">🎬</span><div><h3>Twój twórca nr 1</h3><p>I czwórka, która mieszka na Twoim FYP. Nawet jeśli ich nie obserwujesz.</p></div></div>
-      <div class="feat reveal"><span class="e">🍜</span><div><h3>Tematy roku</h3><p>Ile procent to jedzenie, memy, siłownia albo koty. Z hasztagami.</p></div></div>
-      <div class="feat reveal"><span class="e">💌</span><div><h3>TikTokowy BFF</h3><p>Komu wysyłasz najwięcej filmików i kto w tym duecie pisze więcej.</p></div></div>
-      <div class="feat reveal"><span class="e">🌙</span><div><h3>Złota godzina</h3><p>Kiedy kciuk pracuje najciężej, rekordowy dzień i najdłuższa seria.</p></div></div>
-      <div class="feat reveal"><span class="e">📊</span><div><h3>Ty vs reszta</h3><p>Anonimowe porównanie: oglądasz więcej niż ile procent osób?</p></div></div>
-      <div class="feat reveal"><span class="e">🎧</span><div><h3>Z muzyką</h3><p>Podkład i efekty, które rosną razem z Twoimi liczbami. Plus karta na story.</p></div></div>
-    </div>
-  </div></section>
+    <section class="part" id="prywatnosc">
+      <div class="no">03</div>
+      <div>
+        <h2>Co się dzieje z Twoimi danymi</h2>
+        <p>Plik jest czytany w Twojej przeglądarce i nie jest nigdzie wysyłany. Wiadomości, wyszukiwania i komentarze nie opuszczają komputera.</p>
+        <p>Jeśli zostawisz zaznaczone opcje wyżej, serwer dostaje tylko dwie rzeczy: losową próbkę numerów filmów (żeby zapytać publiczne API TikToka, kto je nagrał) oraz kilka liczb do anonimowego porównania, np. liczbę obejrzanych filmów. Obie opcje możesz wyłączyć.</p>
+        <p>To niezależny projekt, niezwiązany z TikTok ani ByteDance.</p>
+      </div>
+    </section>
 
-  <section class="sec" id="jak"><div class="wrap">
-    <span class="kick reveal">Jak pobrać dane</span>
-    <h2 class="reveal">Cztery kroki <em>w aplikacji.</em></h2>
-    <div class="steps">
-      <div class="step reveal"><p><b>Profil → ☰ → Ustawienia i prywatność</b></p></div>
-      <div class="step reveal"><p><b>Konto → Pobierz swoje dane</b></p></div>
-      <div class="step reveal"><p>Format <b>JSON</b> (nie TXT!), zakres <b>Wszystkie dane</b> → <b>Poproś o dane</b></p></div>
-      <div class="step reveal"><p>Po kilku godzinach–dniach pobierz plik w zakładce <b>Pobierz dane</b> i wrzuć go wyżej</p></div>
-    </div>
-    <details class="igbox reveal"><summary><span class="plat ig">Instagram Reels</span> beta · jak pobrać dane z Instagrama</summary>
-    <div class="steps">
-      <div class="step reveal"><p><b>Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia</b></p></div>
-      <div class="step reveal"><p><b>Pobierz swoje informacje</b> → wybierz konto Instagram</p></div>
-      <div class="step reveal"><p><b>Wszystkie dostępne informacje</b>, zakres <b>Cały okres</b>, format <b>JSON</b> (nie HTML!)</p></div>
-      <div class="step reveal"><p>Gdy Instagram przyśle powiadomienie, pobierz <b>.zip</b> i wrzuć go wyżej w całości</p></div>
-    </div>
-    <p style="margin-top:18px;font-family:var(--M);font-size:12px;opacity:.65">Nazwy w menu mogą się trochę różnić w zależności od wersji aplikacji.</p>
-    </details>
-  </div></section>
-
-  <section class="sec" id="prywatnosc" style="padding-top:20px"><div class="wrap">
-    <span class="kick reveal">Prywatność i FAQ</span>
-    <h2 class="reveal">Twoje dane <em>zostają u Ciebie.</em></h2>
-    <div class="faq reveal">
-      <details open><summary>Czy wysyłacie gdzieś mój plik?</summary><p>Nie. Plik jest czytany i liczony w Twojej przeglądarce. Na serwer trafia najwyżej próbka numerów filmów (żeby rozpoznać twórców przez publiczne oEmbed TikToka) i, jeśli się zgodzisz, kilka liczb do anonimowego porównania. Obie opcje możesz wyłączyć.</p></details>
-      <details><summary>Czemu nie ma „Połącz konto”?</summary><p>Oficjalne API TikToka nie udostępnia historii oglądania, polubień ani wiadomości. Te dane są tylko w eksporcie, który pobierasz sam(a) z aplikacji.</p></details>
-      <details><summary>Skąd wiecie, ile godzin oglądałem?</summary><p>Eksport nie zawiera czasu oglądania, ale ma godzinę każdego filmu. Odstęp między kolejnymi filmami to mniej więcej czas oglądania poprzedniego (maks. 3 min na film). Przerwa dłuższa niż 10 minut kończy sesję. Dzięki temu widać też Twoją najdłuższą sesję. Jeśli znaczniki czasu są zbyt zgrubne, wracamy do szacunku ~30 s na film.</p></details>
-      <details><summary>Działa też z Instagramem?</summary><p>Tak, w wersji beta. Wrzuć cały .zip z eksportu w formacie JSON. Instagram zapisuje autora każdego obejrzanego filmu, więc twórcy są liczeni dokładnie, bez próbki. Tematy bierzemy z listy zainteresowań, którą Instagram sam o Tobie prowadzi. Uwaga: Instagram może trzymać w eksporcie tylko część historii oglądania.</p></details>
-      <details><summary>Co widać pod linkiem do udostępnienia?</summary><p>Tylko podsumowanie: liczby, top twórcy, temat i typ scrollera. Bez wiadomości, osób z czatów i wyszukiwań.</p></details>
-      <details><summary>Czy to oficjalna aplikacja TikToka?</summary><p>Nie. To niezależny projekt fanowski, niezwiązany z TikTok ani ByteDance. Kod jest otwarty na GitHubie.</p></details>
-    </div>
-  </div></section>
-
-  <div class="wrap"><div class="cta-end reveal">
-    <span class="kick">Gotowe?</span>
-    <h2>Zobacz, ile <em>naprawdę</em> scrollujesz.</h2>
-    <div class="ctas"><a class="btn" href="#wgraj">Wrzuć dane</a><button class="btn alt" data-demo>▶ Demo</button></div>
-  </div></div>
-
-  <footer><div class="wrap">Scroll Wrapped · nieoficjalny projekt fanowski, niezwiązany z TikTok ani ByteDance · <a href="https://github.com/real-kijmoshi/scroll-wrapped" rel="noopener">kod na GitHubie</a></div></footer>
+    <footer class="foot-l">scroll wrapped · kod otwarty na licencji MIT · <a href="https://github.com/real-kijmoshi/scroll-wrapped" rel="noopener">github.com/real-kijmoshi/scroll-wrapped</a></footer>
+  </div>
 </main>
 
-<div id="loader" class="hidden grain" role="status" aria-live="polite">
-  <div class="disc"></div>
+<div id="loader" class="hidden" role="status" aria-live="polite">
   <div id="ldCount"></div>
   <div id="ldMsg"></div>
-  <div id="ldTitle">Grzebię w Twoim FYP…</div>
+  <div id="ldTitle"></div>
   <div id="ldBar"><i></i></div>
-  <button class="btn" id="ldSkip">Pomiń rozpoznawanie</button>
+  <button id="ldSkip">pomiń rozpoznawanie twórców</button>
 </div>
 
 <div id="story" class="hidden">
@@ -161,10 +107,9 @@
 <script src="js/net.js"></script>
 <script src="js/slides.js"></script>
 <script src="js/card.js"></script>
-<script src="js/demo.js"></script>
 <script src="js/player.js"></script>
+<script src="js/zip.js"></script>
 <script src="js/instagram.js"></script>
 <script src="js/app.js"></script>
-<script>Fx.splitWords(document.getElementById('heroTitle'));</script>
 </body>
 </html>
