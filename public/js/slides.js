@@ -52,6 +52,26 @@ const TH = {   // [tło, tekst, akcent]
 };
 const slide = (theme, fx, ghost, html, extra = {}) => ({bg:TH[theme][0], fg:TH[theme][1], acc:TH[theme][2], fx, ghost, html, ...extra});
 
+/* Porównania czasu: wybieramy trzy najbardziej „namacalne” (liczba między 2 a ~500) */
+function equivalents(min){
+  const h = min / 60, km = Math.round(h * 5);   // marsz ~5 km/h
+  const places = [[300,'Krakowa'],[570,'Berlina'],[1050,'Wiednia… i z powrotem'],[1600,'Paryża'],[1800,'Rzymu'],[2300,'Madrytu'],[3200,'Lizbony'],[4500,'Kairu'],[7000,'Pekinu']];
+  const place = [...places].reverse().find(p => km >= p[0]);
+  const all = [
+    {n: min / 686, e:'💍', t:'× cała trylogia „Władca Pierścieni” (wersje rozszerzone)'},
+    {n: min / 540, e:'✈️', t:'× lot Warszawa → Nowy Jork'},
+    {n: min / 95,  e:'⚽', t:'× mecz piłkarski z przerwą'},
+    {n: min / 420, e:'📚', t:'× książka przeczytana od deski do deski'},
+    {n: min / 3.5, e:'🎧', t:'× piosenka po 3,5 minuty'},
+  ].map(x => ({...x, n: Math.round(x.n)})).filter(x => x.n >= 2 && x.n <= 600);
+  // dni pracy na etacie są zawsze (8 h dziennie)
+  const work = Math.floor(min / 480);
+  const pick = (work >= 1 ? [{n: work, e:'💼', t:'× dzień pracy na etacie (8 h)'}] : []).concat(all.slice(0, work >= 1 ? 1 : 2));
+  if (place) pick.push({n: km, e:'🚶', t:`km pieszo — dalej niż z Warszawy do ${place[1]}`});
+  else if (all[2]) pick.push(all[2]);
+  return pick.slice(0, 3);
+}
+
 function buildSlides(S, years){
   // Opowieść od pierwszego filmu roku do podsumowania. Na każdym slajdzie jedna rzecz i jeden obraz z danych.
   const L = [], yr = S.year === 'all' ? 'wszech czasów' : S.year, ys = S.year === 'all' ? '' : String(S.year);
@@ -86,14 +106,37 @@ function buildSlides(S, years){
       <div class="kick up">Obejrzane filmy</div>
       <div class="disp up t1" style="font-size:${fitSize(fmt(n), 21, 118)}">${Vis.odo(n)}</div>
       ${Vis.dots(n, per, '#0b0b0f', '#2a2aff')}
-      <div class="body up t3">Każda kropka to ${per > 1 ? `${per} filmów` : 'jeden film'}. Razem ok. <span class="hl">${fmt(hours)} ${plural(hours,'godzina','godziny','godzin')}</span>.</div>`));
+      <div class="body up t3">Każda kropka to ${per > 1 ? `${per} filmów` : 'jeden film'}. A ile to czasu? →</div>`));
 
-    // 5. dziennie
+    // 5. czas: stoper + doby jako zapełniające się kółka
+    const totalMin = S.minutes, days = Math.floor(totalMin / 1440);
+    L.push(slide('night', {b:null, e:2, boom:1, c: days >= 3 ? 1 : 0}, 'CZAS', `
+      <div class="kick up">Czas z kciukiem na ekranie</div>
+      <div class="stopwatch up t1" data-stopwatch="${Math.round(totalMin * 60)}">
+        <span><b data-u="d">0</b><i>dni</i></span><span><b data-u="h">00</b><i>godz.</i></span><span><b data-u="m">00</b><i>min</i></span>
+      </div>
+      ${Vis.rings(totalMin)}
+      <div class="disp d-s up t3">${days >= 1 ? `${fmt(days)} ${plural(days,'pełna doba','pełne doby','pełnych dób')} non stop.` : `Prawie ${fmt(totalMin / 60)} h non stop.`}</div>
+      <div class="fine up t4">${S.wt.method === 'gaps' ? `liczone z odstępów między filmami w ${fmt(S.wt.sessions)} ${plural(S.wt.sessions,'sesji','sesjach','sesjach')}` : 'szacunek: ok. 30 s na film'}</div>`));
+
+    // 6. porównania: trzy rzeczy, które zajęłyby tyle samo czasu
+    const eq = equivalents(totalMin);
+    if (eq.length) L.push(slide('sun', {b:null, e:1}, 'ALBO', `
+      <div class="kick up">W tym samym czasie</div>
+      <div class="disp d-m up t1">Ten czas to…</div>
+      <div class="equiv">${eq.map((x, i) => `<div class="eq pop t${i * 2 + 2}" style="--r:${[-2, 1.5, -1][i]}deg"><span class="e">${x.e}</span><span class="n">${Vis.odo(x.n)}</span><span class="t">${x.t}</span></div>`).join('')}</div>`));
+
+    // 7. przeciętny dzień: tarcza doby + procent czasu na jawie
+    const yearDays = S.year === 'all' ? Math.max(1, S.activeDays) : (S.year % 4 ? 365 : 366);
+    const awake = totalMin / (yearDays * 16 * 60), perHour = awake * 60;
     L.push(slide('orange', {b:null, e:1}, 'CODZIENNIE', `
       <div class="kick up">Przeciętny dzień</div>
       <div class="disp d-xl up t1">${Vis.odo(Math.round(S.minPerDay))}<span class="unit">min</span></div>
-      <div class="disp d-s up t2">i ok. ${fmt(S.perDay)} filmów dziennie${S.wt.method === 'gaps' ? `, po ${fmt(S.wt.median)} s każdy` : ''}.</div>
-      <div class="body up t3" style="opacity:.75">Aktywne dni: ${fmt(S.activeDays)}${S.year === 'all' ? '' : ` na ${S.year % 4 ? 365 : 366}`}.</div>`));
+      <div class="body up t1">dziennie, ok. ${fmt(S.perDay)} filmów</div>
+      ${Vis.minutes(S.minPerDay)}
+      <div class="fine up t2">każdy kwadracik to minuta${S.minPerDay > 240 ? ' (pokazujemy pierwsze 4 godziny)' : ''}</div>
+      <div class="disp d-s up t3">To ${perHour >= 1 ? `ok. ${fmt(perHour)} min` : 'niecała minuta'} z każdej godziny, kiedy nie śpisz.</div>
+      <div class="awake up t4"><i style="--w:${Math.min(100, awake * 100).toFixed(2)}%"></i><span>${(awake * 100).toFixed(1).replace('.', ',')}% Twojego czasu na jawie w ${S.year === 'all' ? 'tym okresie' : S.year}</span></div>`));
   }
 
   // 6. najdłuższa sesja

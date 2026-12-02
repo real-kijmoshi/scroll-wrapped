@@ -81,11 +81,47 @@ const Vis = (() => {
       <text x="${150 + r2 * .55}" y="114" text-anchor="middle" font-size="15" font-weight="800" fill="#0b0b0f">${Math.round(them / t * 100)}%</text></svg>`;
   }
 
+  /* Kółka: każde to pełna doba (albo tydzień przy bardzo dużych liczbach); zapełniają się po kolei */
+  function rings(totalMin){
+    const unit = totalMin / 1440 > 42 ? 10080 : 1440, full = Math.floor(totalMin / unit), part = (totalMin % unit) / unit;
+    const n = Math.min(full + (part > 0.02 ? 1 : 0), 60), C = 2 * Math.PI * 15;
+    const items = Array.from({length:n}, (_, i) => {
+      const fill = i < full ? 1 : part, d = 500 + i * Math.max(40, 1400 / n);
+      return `<svg viewBox="0 0 36 36" class="ring${i < full ? ' full' : ''}"><circle cx="18" cy="18" r="15" class="tr"/><circle cx="18" cy="18" r="15" class="fl" style="--len:${(C * fill).toFixed(1)};--c:${C.toFixed(1)};animation-delay:${d}ms"/></svg>`;
+    }).join('');
+    return `<div class="rings up t2">${items}</div><div class="fine up t2">każde kółko to ${unit === 1440 ? 'doba (24 h)' : 'tydzień (7 × 24 h)'}</div>`;
+  }
+  /* Tarcza doby: jaka część 24 godzin to średnio TikTok */
+  function dial(minPerDay){
+    const C = 2 * Math.PI * 42, len = Math.max(1.5, C * Math.min(1, minPerDay / 1440));
+    const ticks = Array.from({length:24}, (_, h) => { const a = h / 24 * Math.PI * 2 - Math.PI / 2, r1 = h % 6 ? 47 : 45; return `<line x1="${50 + r1 * Math.cos(a)}" y1="${50 + r1 * Math.sin(a)}" x2="${50 + 49 * Math.cos(a)}" y2="${50 + 49 * Math.sin(a)}"/>`; }).join('');
+    return `<svg class="viz-dial pop t1" viewBox="0 0 100 100"><g class="tk">${ticks}</g><circle cx="50" cy="50" r="42" class="tr"/><circle cx="50" cy="50" r="42" class="fl" style="--len:${len.toFixed(1)};--c:${C.toFixed(1)}"/></svg>`;
+  }
+  /* Minuty dnia: każdy kwadracik to minuta, zapalają się po kolei (do 4 godzin) */
+  function minutes(m){
+    const n = Math.max(1, Math.min(240, Math.round(m))), step = Math.max(8, Math.min(30, 1500 / n));
+    return `<div class="mins">${Array.from({length:n}, (_, i) => `<i style="animation-delay:${600 + i * step}ms"></i>`).join('')}</div>`;
+  }
+  /* Stoper: dni / godziny / minuty liczą się w górę */
+  function stopwatch(el){
+    const total = Number(el.dataset.stopwatch), st = performance.now() + 300, dur = 2600;
+    const u = k => el.querySelector(`[data-u="${k}"]`); let lastM = -1;
+    (function f(now){
+      if (!el.isConnected) return;
+      const k = Math.max(0, Math.min(1, (now - st) / dur)), e = 1 - Math.pow(1 - k, 3), s = total * e;
+      const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+      u('d').textContent = fmt(d); u('h').textContent = String(h).padStart(2, '0'); u('m').textContent = String(m).padStart(2, '0');
+      if (d !== lastM && k > 0){ lastM = d; if (d > 0 && d % Math.max(1, Math.round(total / 86400 / 12)) === 0) Sound.sfx('click'); }
+      if (k < 1) requestAnimationFrame(f); else el.classList.add('done');
+    })(performance.now());
+  }
+
   /* Uruchomienie animacji w świeżo pokazanym slajdzie */
   function run(el){
     el.querySelectorAll('.odo').forEach(o => requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('go'))));
     el.querySelectorAll('canvas.viz-dots').forEach(c => setTimeout(() => runDots(c), 350));
+    el.querySelectorAll('[data-stopwatch]').forEach(stopwatch);
     el.querySelectorAll('.flip').forEach(c => setTimeout(() => { c.classList.add('go'); Sound.sfx('pop'); }, 900));
   }
-  return {odo, dots, heat, day24, duo, run};
+  return {odo, dots, heat, day24, duo, rings, dial, minutes, run};
 })();
