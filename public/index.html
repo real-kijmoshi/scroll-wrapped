@@ -21,11 +21,14 @@
     <header class="head"><b>scroll wrapped</b><nav><a href="privacy.html">prywatność</a> · <a href="https://github.com/real-kijmoshi/scroll-wrapped" rel="noopener">GitHub</a></nav></header>
 
     <section class="intro">
-      <h1>Ile godzin zjadł Ci TikTok w 2026?</h1>
-      <p>Wrzuć eksport swoich danych z TikToka. Policzymy, kogo oglądasz najczęściej, o której scrollujesz najwięcej, ile trwała Twoja najdłuższa sesja i komu wysyłasz najwięcej filmików. Wynik dostajesz jako krótką opowieść z muzyką, jak podsumowanie roku w Spotify.</p>
+      <div class="plat-tabs" role="tablist" aria-label="Platforma">
+        <button role="tab" data-plat="tiktok" aria-selected="true">TikTok</button><button role="tab" data-plat="instagram" aria-selected="false">Instagram</button>
+      </div>
+      <h1>Ile godzin zjadł Ci <span data-p="app">TikTok</span> w 2026?</h1>
+      <p data-p="lead">Wrzuć eksport swoich danych z TikToka. Policzymy, kogo oglądasz najczęściej, o której scrollujesz najwięcej, ile trwała Twoja najdłuższa sesja i komu wysyłasz najwięcej filmików. Wynik dostajesz jako krótką opowieść z muzyką, jak podsumowanie roku w Spotify.</p>
 
       <div id="drop" tabindex="0" role="button" aria-label="Wybierz plik z danymi">
-        <div><b>Upuść tu plik z TikToka</b><small>user_data_tiktok.json albo cały .zip</small></div>
+        <div><b data-p="drop">Upuść tu plik z TikToka</b><small data-p="dropsmall">user_data_tiktok.json albo cały .zip</small></div>
         <span class="pick">Wybierz plik</span>
       </div>
       <input id="file" type="file" accept=".json,.zip,application/json,application/zip" multiple hidden>
@@ -60,12 +63,19 @@
       <div class="no">01</div>
       <div>
         <h2>Skąd wziąć plik</h2>
-        <ol>
+        <ol data-plat-only="tiktok">
           <li>W aplikacji TikTok: Profil → ☰ → Ustawienia i prywatność → Konto → Pobierz swoje dane.</li>
           <li>Wybierz format <b>JSON</b> (nie TXT) i zakres „Wszystkie dane”, potem „Poproś o dane”.</li>
           <li>Gdy plik będzie gotowy (zwykle po kilku godzinach), pobierz go z zakładki „Pobierz dane” i wrzuć wyżej. Nie trzeba go rozpakowywać.</li>
         </ol>
-        <p class="aside">Instagram (beta): Centrum kont → Twoje informacje i uprawnienia → Pobierz swoje informacje, format JSON. Wrzuć cały .zip.</p>
+        <ol data-plat-only="instagram" hidden>
+          <li>W aplikacji Instagram: Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia → Pobierz swoje informacje.</li>
+          <li>Wybierz <b>Pobierz lub przenieś informacje</b>, swoje konto Instagram i <b>Wszystkie dostępne informacje</b>.</li>
+          <li>Jako miejsce wybierz „Pobierz na urządzenie”, zakres <b>Cały okres</b>, format <b>JSON</b> (nie HTML), jakość multimediów może być niska.</li>
+          <li>Gdy Instagram da znać, że plik jest gotowy (zwykle po kilku godzinach do 2 dni), pobierz <b>.zip</b> i wrzuć go wyżej w całości, bez rozpakowywania.</li>
+        </ol>
+        <p class="aside" data-plat-only="tiktok">Masz eksport z Instagrama? Przełącz na górze na „Instagram”, a i tak rozpoznamy go automatycznie.</p>
+        <p class="aside" data-plat-only="instagram" hidden>Instagram trzyma w eksporcie tylko część historii oglądania (zwykle ostatnie miesiące), więc liczby mogą być niższe niż w rzeczywistości. Nazwy w menu bywają trochę inne zależnie od wersji aplikacji.</p>
       </div>
     </section>
 

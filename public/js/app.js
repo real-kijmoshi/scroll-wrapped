@@ -154,6 +154,21 @@ $('#goBtn').onclick = () => {
 $('#cancelBtn').onclick = () => { DATA = null; $('#setup').classList.add('hidden'); $('#drop').classList.remove('hidden'); fileIn.value = ''; };
 
 /* ---------- strona startowa ---------- */
+// przełącznik TikTok / Instagram: zmienia teksty i instrukcję (rozpoznawanie pliku i tak jest automatyczne)
+const PLAT_TEXT = {
+  tiktok:{app:'TikTok', lead:'Wrzuć eksport swoich danych z TikToka. Policzymy, kogo oglądasz najczęściej, o której scrollujesz najwięcej, ile trwała Twoja najdłuższa sesja i komu wysyłasz najwięcej filmików. Wynik dostajesz jako krótką opowieść z muzyką, jak podsumowanie roku w Spotify.', drop:'Upuść tu plik z TikToka', dropsmall:'user_data_tiktok.json albo cały .zip'},
+  instagram:{app:'Instagram', lead:'Wrzuć eksport swoich danych z Instagrama. Policzymy, czyje rolki oglądasz najczęściej, komu lajkujesz relacje, o której scrollujesz najwięcej, ile reklam przewinęło się przez Twój feed i z kim piszesz najwięcej. Wynik dostajesz jako krótką opowieść z muzyką.', drop:'Upuść tu plik z Instagrama', dropsmall:'cały .zip z eksportu (format JSON)'},
+};
+function setPlatform(pl){
+  document.querySelectorAll('[data-plat]').forEach(b => b.setAttribute('aria-selected', b.dataset.plat === pl));
+  document.querySelectorAll('[data-p]').forEach(el => { el.textContent = PLAT_TEXT[pl][el.dataset.p]; });
+  document.querySelectorAll('[data-plat-only]').forEach(el => el.hidden = el.dataset.platOnly !== pl);
+  document.title = `Scroll Wrapped: Twój rok na ${pl === 'instagram' ? 'Instagramie' : 'TikToku'}`;
+  if (location.hash !== '#' + pl) history.replaceState(null, '', pl === 'instagram' ? '#instagram' : location.pathname);
+}
+document.querySelectorAll('.plat-tabs [data-plat]').forEach(b => b.onclick = () => setPlatform(b.dataset.plat));
+setPlatform(location.hash === '#instagram' ? 'instagram' : 'tiktok');
+
 const fileIn = $('#file'), drop = $('#drop');
 drop.onclick = () => { Sound.unlock(); fileIn.click(); };
 drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') fileIn.click(); };

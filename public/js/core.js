@@ -215,6 +215,16 @@ function compute(D, year, samples){
     S.creators = Object.values(cr).filter(c => c.c >= 2).sort((a,b)=>b.c-a.c).slice(0,5)
       .map(c => ({...c, est:c.c, follows:followSet.has(c.u.toLowerCase()), followKnown:followSet.size > 0}));
     S.resolved = src.length; S.exact = true;
+    // dane tylko z Instagrama: relacje, posty w feedzie, reklamy, własne publikacje
+    const top = (arr, n) => { const c = {}; arr.forEach(x => { if (x.user) c[x.user] = (c[x.user] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n); };
+    const sl = inY(D.storyLikes || []), ads = inY(D.ads || []), own = inY(D.own || []);
+    S.ig = {
+      storyLikes: sl.length, topStory: top(sl, 3),
+      postsSeen: inY(D.postsSeen || []).length,
+      ads: ads.length, topAds: top(ads, 3),
+      own: {post: own.filter(x => x.kind === 'post').length, story: own.filter(x => x.kind === 'story').length, reel: own.filter(x => x.kind === 'reel').length},
+      unfollowed: inY(D.unfollowed || []).length,
+    };
     S.topics = []; S.topTags = []; S.igTopics = (D.igTopics || []).slice(0, 10);
     S.newFollowNames = inY(D.following).map(f => f.user).filter(Boolean).slice(-6).reverse();
     S.persona = persona(S);

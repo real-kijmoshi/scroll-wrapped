@@ -334,3 +334,13 @@ em,.serif{font-family:var(--S);font-style:italic;font-weight:400;letter-spacing:
 .mins{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;max-width:330px}
 .mins i{aspect-ratio:1;border-radius:3px;background:var(--fg);opacity:0;transform:scale(.3);animation:minpop .35s var(--spring) forwards}
 @keyframes minpop{to{opacity:1;transform:none}}
+.tiles4{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ptile{background:#fff;color:#0b0b0f;border:2.5px solid #0b0b0f;border-radius:18px;padding:14px 16px;box-shadow:5px 5px 0 #0b0b0f}
+.ptile b{display:block;font-size:clamp(34px,10vmin,52px);letter-spacing:-.05em;line-height:1}
+.ptile > span{font-family:var(--M);font-size:12px;opacity:.7}
+
+/* przełącznik platformy na stronie startowej */
+.plat-tabs{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;margin-bottom:26px;background:#fff}
+.plat-tabs button{border:0;background:none;border-radius:999px;padding:8px 18px;font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
+.plat-tabs button[aria-selected="true"]{background:var(--ink);color:var(--cream)}
+.plat-tabs button[data-plat="instagram"][aria-selected="true"]{background:linear-gradient(90deg,#f58529,#dd2a7b 50%,#8134af);color:#fff}

@@ -44,9 +44,16 @@ Eksport nie zawiera czasu oglądania, ale ma godzinę każdego filmu. Odstęp mi
 
 TikTok → Profil → ☰ → Ustawienia i prywatność → Konto → **Pobierz swoje dane** → format **JSON** → Poproś o dane. Po kilku godzinach albo dniach pobierasz plik i wrzucasz go na stronę.
 
-### Instagram Reels (beta)
+### Instagram
 
-Instagram → Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia → **Pobierz swoje informacje** → format **JSON** → wrzucasz cały .zip. Instagram podaje autora każdego obejrzanego filmu, więc twórcy są liczeni dokładnie, bez zapytań do zewnętrznych serwisów. Parser nie zależy od języka eksportu i naprawia polskie znaki zapisane przez Instagram jako latin-1. Obsługa jest w wersji beta, bo format eksportu Instagrama często się zmienia.
+Instagram → Profil → ☰ → Centrum kont → Twoje informacje i uprawnienia → **Pobierz swoje informacje** → wszystkie informacje, cały okres, format **JSON** → wrzucasz cały .zip bez rozpakowywania. Na stronie startowej jest przełącznik TikTok / Instagram (link bezpośredni: `/#instagram`), ale rodzaj pliku i tak jest rozpoznawany automatycznie.
+
+Na Instagramie twórcy są liczeni **dokładnie i bez serwera**, bo eksport zawiera autora każdej obejrzanej rolki. Dodatkowe slajdy tylko dla Instagrama:
+- polubione relacje i u kogo najczęściej;
+- reklamy w feedzie, najczęstsi reklamodawcy i obejrzane posty;
+- Twoje posty, relacje i rolki oraz odobserwowane konta.
+
+Parser obsługuje starszy (`string_map_data`) i nowszy (`label_values` z zagnieżdżonym `dict`) format eksportu, nie zależy od języka konta, pomija rozmowy grupowe i naprawia polskie znaki zapisane przez Instagram jako latin-1. Instagram trzyma w eksporcie tylko część historii oglądania, więc liczby mogą być niższe niż w rzeczywistości.
 
 ## Prywatność i RODO
 

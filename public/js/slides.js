@@ -77,7 +77,8 @@ function buildSlides(S, years){
   const L = [], yr = S.year === 'all' ? 'wszech czasów' : S.year, ys = S.year === 'all' ? '' : String(S.year);
   const hh = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const dk = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  const metaOf = x => x && x.link ? META.get(vidId(x.link)) : null;
+  // autor filmu: Instagram podaje go w eksporcie, TikTok tylko po rozpoznaniu
+  const metaOf = x => x && x.user ? {u:x.user} : x && x.link ? META.get(vidId(x.link)) : null;
 
   // 1. start
   L.push(slide('ink', {b:'rings', e:0}, 'SCROLL', `
@@ -166,6 +167,16 @@ function buildSlides(S, years){
       <div class="podium">${S.creators.map((c,i) => `<div class="rank up t${i+1}"><div class="n">${i+1}</div><div class="t">${at(c.u)}</div><div class="c">${S.creatorBasis==='watch' ? (S.exact ? '' : '~')+fmt(c.est) : ''}</div></div>`).join('')}</div>`));
   }
 
+  // Instagram: relacje
+  if (S.ig && S.ig.storyLikes){
+    const [a, b] = S.ig.topStory;
+    L.push(slide('indigo', {b:null, e:1}, 'RELACJE', `
+      <div class="kick up">Relacje</div>
+      <div class="disp d-xl up t1" style="color:var(--acc)">${Vis.odo(S.ig.storyLikes)}</div>
+      <div class="disp d-s up t2">${plural(S.ig.storyLikes,'polubiona relacja','polubione relacje','polubionych relacji')}.</div>
+      ${a ? `<div class="pill up t3">najczęściej ${at(a[0])}: ${fmt(a[1])}×</div>${b ? `<div class="body up t4" style="opacity:.8">potem ${at(b[0])} (${fmt(b[1])}×)</div>` : ''}` : ''}`));
+  }
+
   // 10. tematy
   if (S.topics.length){
     const t1 = S.topics[0];
@@ -236,6 +247,24 @@ function buildSlides(S, years){
       <div class="kick up">Polubienia</div>
       <div class="disp d-xl up t2">${Vis.odo(S.likes)}</div>
       <div class="disp d-s up t3">${every > 1 ? `Serduszko dostał co ${every}. film.` : plural(S.likes,'polubienie','polubienia','polubień')}${S.favs ? ` ${fmt(S.favs)} zapisanych na później.` : ''}</div>`));
+  }
+
+  // Instagram: reklamy i posty między rolkami
+  if (S.ig && (S.ig.ads || S.ig.postsSeen)){
+    L.push(slide('sun', {b:null, e:1}, 'REKLAMY', `
+      <div class="kick up">Między rolkami</div>
+      ${S.ig.ads ? `<div class="disp d-xl up t1">${Vis.odo(S.ig.ads)}</div>
+      <div class="disp d-s up t2">${plural(S.ig.ads,'reklama','reklamy','reklam')} w Twoim feedzie.</div>` : `<div class="disp d-xl up t1">${Vis.odo(S.ig.postsSeen)}</div><div class="disp d-s up t2">obejrzanych postów.</div>`}
+      ${S.ig.topAds.length ? `<div class="body up t3">Najczęściej reklamowali się: ${S.ig.topAds.map(([u]) => `<b>${esc(u)}</b>`).join(', ')}.</div>` : ''}
+      ${S.ig.ads && S.ig.postsSeen ? `<div class="pill up t4">do tego ${fmt(S.ig.postsSeen)} obejrzanych postów</div>` : ''}`));
+  }
+  // Instagram: Twoje publikacje
+  if (S.ig){
+    const o = S.ig.own, items = [['Posty', o.post], ['Relacje', o.story], ['Rolki', o.reel], ['Odobserwowane', S.ig.unfollowed]];
+    if (items.some(x => x[1])) L.push(slide('cream', {b:null, e:1}, 'TY', `
+      <div class="kick up">Po drugiej stronie ekranu</div>
+      <div class="disp d-m up t1">A Ty też coś <em>wrzucasz</em>.</div>
+      <div class="tiles4">${items.map(([l, v], i) => `<div class="ptile pop t${i + 2}" style="--r:${[-2, 1, 2, -1][i]}deg"><b>${Vis.odo(v)}</b><span>${l}</span></div>`).join('')}</div>`));
   }
 
   // 18. osoba roku
