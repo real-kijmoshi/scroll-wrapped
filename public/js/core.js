@@ -155,7 +155,7 @@ function topicOf(title){
 const STOP = new Set('jest jestem jesteś jakby tylko bardzo może mogę także tego tych które który która takie taki teraz kiedy gdzie było była były będzie będę mnie tobie ciebie sobie jeszcze więc zawsze nawet dlaczego czemu wszystko wszyscy przez przed potem tutaj chyba właśnie żeby albo nigdy ktoś coś ten też this that with have just like your what when from they them their there were will would about really dont'.split(' '));
 const isTikLink = s => /tiktok(v)?\.com|vm\.tiktok|instagram\.com\/(reels?|p)\//i.test(s);
 
-function compute(D, year, samples){
+function compute(D, year){
   const inY = arr => year === 'all' ? arr : arr.filter(x => x.date.getFullYear() === year);
   const W = inY(D.watch), S = {year, username:D.username, platform:D.platform || 'tiktok'};
   S.pf = PF[S.platform];
@@ -177,6 +177,19 @@ function compute(D, year, samples){
     if (h < 5){ const m = h * 60 + x.date.getMinutes(); if (m > lateMin){ lateMin = m; late = x; } }
   }
   S.first = first; S.lateNight = late;
+  // tryb „wszystkie lata”: rok po roku, najmocniejszy miesiąc w historii, rozpiętość
+  if (year === 'all' && W.length){
+    const by = {}; for (const x of W) (by[x.date.getFullYear()] ||= []).push(x);
+    S.years = Object.keys(by).map(Number).sort((a, b) => a - b).map(y => {
+      const w = by[y], bh = Array(24).fill(0); w.forEach(x => bh[x.date.getHours()]++);
+      return {y, watch:w.length, minutes:watchTime(w).sec / 60, peakHour:bh.indexOf(Math.max(...bh))};
+    });
+    const ym = {}; for (const x of W){ const k = x.date.getFullYear() * 12 + x.date.getMonth(); ym[k] = (ym[k] || 0) + 1; }
+    const best = Object.entries(ym).sort((a, b) => b[1] - a[1])[0];
+    S.topYM = {y:Math.floor(best[0] / 12), m:best[0] % 12, n:best[1]};
+    let last = W[0].date; for (const x of W) if (x.date > last) last = x.date;
+    S.last = last; S.spanDays = Math.max(1, Math.round((last - first.date) / 864e5) + 1);
+  }
   S.perDay = S.activeDays ? S.watch / S.activeDays : 0;
   S.minPerDay = S.activeDays ? S.minutes / S.activeDays : 0;
   S.peakHour = byHour.indexOf(Math.max(...byHour)); S.peakMonth = byMonth.indexOf(Math.max(...byMonth)); S.peakDow = byDow.indexOf(Math.max(...byDow));
@@ -222,37 +235,20 @@ function compute(D, year, samples){
     S.persona = persona(S);
     return S;
   }
-  const ws = samples.watch.map(x => META.get(vidId(x.link))).filter(Boolean);
-  const ls = samples.likes.map(x => META.get(vidId(x.link))).filter(Boolean);
-  const byWatch = ws.length >= 20, base = byWatch ? ws : ws.concat(ls);
-  const tkWatch = W.filter(x => x.pf !== 'instagram').length;   // w trybie „razem” skalujemy tylko część z TikToka
-  const scale = byWatch ? tkWatch / samples.watch.filter(x => META.get(vidId(x.link))).length : 1;
-  S.creatorBasis = byWatch ? 'watch' : 'mixed';
-  const cr = {};
-  base.forEach(m => { const k = m.u.toLowerCase(); (cr[k] ||= {u:m.u, n:m.n, c:0, th:[]}).c++; if (m.th && cr[k].th.length < 3) cr[k].th.push(m.th); });
-  const crList = Object.values(cr).sort((a,b)=>b.c-a.c);
-  S.creators = crList.filter(c => c.c >= 2).slice(0,5)
-    .map(c => ({...c, est: Math.round(c.c*scale), follows: followSet.has(c.u.toLowerCase()), followKnown: followSet.size > 0}));
+  // TikTok nie podaje w eksporcie autorów filmów, więc twórców i tematów z TikToka nie liczymy
+  S.creators = []; S.topics = []; S.topTags = []; S.resolved = 0;
   if (S.platform === 'both'){
-    // twórcy z obu aplikacji łączeni po nazwie konta: TikTok z próbki (szacunek), Instagram dokładnie
-    const all = {};
-    Object.values(cr).forEach(c => { const tk = Math.round(c.c * scale); all[c.u.toLowerCase()] = {u:c.u, n:c.n, c:c.c, th:c.th, est:tk, tk, ig:0}; });
-    W.forEach(x => { if (x.pf !== 'instagram' || !x.user) return; const k = x.user.toLowerCase(); (all[k] ||= {u:x.user, n:'', c:0, th:[], est:0, tk:0, ig:0}); all[k].est++; all[k].ig++; });
-    const list = Object.values(all).filter(c => c.est >= 2).sort((a, b) => b.est - a.est);
-    S.creators = list.slice(0, 5).map(c => ({...c, follows:followSet.has(c.u.toLowerCase()), followKnown:followSet.size > 0}));
-    S.bothCreators = list.filter(c => c.tk > 0 && c.ig > 0).slice(0, 3);
-    S.creatorBasis = 'watch'; S.exact = !ws.length;
+    // w trybie „razem” twórcy pochodzą z Instagrama (dokładnie)
+    const cr = {};
+    W.forEach(x => { if (x.pf !== 'instagram' || !x.user) return; const k = x.user.toLowerCase(); (cr[k] ||= {u:x.user, n:'', c:0, th:[], est:0}); cr[k].c++; cr[k].est++; });
+    S.creators = Object.values(cr).filter(c => c.est >= 2).sort((a, b) => b.est - a.est).slice(0, 5).map(c => ({...c, follows:followSet.has(c.u.toLowerCase()), followKnown:followSet.size > 0}));
+    S.creatorBasis = 'watch'; S.exact = true; S.resolved = W.filter(x => x.pf === 'instagram').length;
     // podział między aplikacjami: liczba filmów, czas i złota godzina każdej z nich
     const part = pf => { const w = W.filter(x => (x.pf || 'tiktok') === pf), bh = Array(24).fill(0); w.forEach(x => bh[x.date.getHours()]++);
       return {watch:w.length, minutes:watchTime(w).sec / 60, peakHour: w.length ? bh.indexOf(Math.max(...bh)) : null}; };
     S.split = {tiktok:part('tiktok'), instagram:part('instagram')};
     S.ig = igExtras(D, inY); S.igTopics = (D.igTopics || []).slice(0, 10);
   }
-  const tc = {}, hc = {}; let classified = 0;
-  ws.concat(ls).forEach(m => { const {topic, tags} = topicOf(m.t); if (topic){ tc[topic] = (tc[topic]||0)+1; classified++; } tags.forEach(t => hc[t] = (hc[t]||0)+1); });
-  S.topics = classified >= 5 ? Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,c]) => ({id, ...TOPICS[id], pct: c/classified})) : [];
-  S.topTags = Object.entries(hc).sort((a,b)=>b[1]-a[1]).slice(0,8).map(t => t[0]);
-  S.resolved = ws.length + ls.length;
   S.newFollowNames = inY(D.following).map(f => f.user).filter(Boolean).slice(-6).reverse();
   S.persona = persona(S);
   return S;

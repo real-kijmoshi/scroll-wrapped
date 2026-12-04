@@ -8,8 +8,8 @@
 
 ## Co jest w środku
 
-- **Twórca nr 1 i top 5:** kogo oglądasz najwięcej (nawet jeśli tego konta nie obserwujesz)
-- **Tematy roku:** procent jedzenia, memów, siłowni, gamingu… plus hasztagi
+- **Jeden rok albo wszystkie lata:** podsumowanie wybranego roku albo całej historii (pierwszy film w historii, wyścig lat, zmiana złotej godziny, rekordy wszech czasów)
+- **Twórca nr 1 i top 5 (Instagram):** kogo oglądasz najwięcej, prosto z eksportu
 - **TikTokowy BFF:** komu wysyłasz najwięcej filmików i kto pisze więcej
 - **Czas oglądania z sesji:** liczony z odstępów między kolejnymi filmami, a nie ze sztywnego szacunku. Do tego najdłuższa sesja, średnia sesja i ile sekund średnio dajesz jednemu filmowi.
 - **Złota godzina, rekordowy dzień, najdłuższa seria, miesiące, dni tygodnia**
@@ -41,7 +41,7 @@ Działa na każdym hostingu Node (Render, Railway, Fly.io, VPS). Za reverse prox
 Po wczytaniu jednego eksportu można dodać drugi („Dodaj drugi plik”) i wybrać: **Razem**, **Tylko TikTok** albo **Tylko Instagram**. W trybie „Razem”:
 - filmy, czas, kalendarz i wiadomości liczone są wspólnie;
 - sesje są łączone: przeskok z TikToka na Instagram bez przerwy to jedna sesja;
-- twórców z obu aplikacji łączymy po nazwie konta (TikTok z próbki, Instagram dokładnie);
+- twórcy pochodzą z Instagrama (TikTok nie podaje autorów w eksporcie);
 - dochodzi quiz „Gdzie spędzasz więcej czasu?” i slajd „TikTok vs Instagram” z podziałem czasu i złotą godziną każdej aplikacji;
 - porównanie z innymi jest wyłączone, bo suma z dwóch aplikacji nie jest porównywalna z wynikami z jednej.
 
@@ -67,7 +67,7 @@ Parser obsługuje starszy (`string_map_data`) i nowszy (`label_values` z zagnie�
 ## Prywatność i RODO
 
 - Plik z eksportem jest czytany **w przeglądarce** i nie trafia na serwer.
-- Funkcje korzystające z serwera (rozpoznawanie twórców, porównanie z innymi) są **dobrowolne i domyślnie wyłączone**. Użytkownik włącza je po wybraniu pliku (zgoda, art. 6 ust. 1 lit. a RODO). Liczbę filmów do rozpoznania wybiera suwakiem (100–3000).
+- Jedyna funkcja korzystająca z serwera to **porównanie z innymi**: dobrowolne i domyślnie wyłączone (zgoda, art. 6 ust. 1 lit. a RODO). Link do udostępnienia powstaje tylko na wyraźne kliknięcie.
 - Brak ciasteczek, analityki i zewnętrznych zasobów: fonty są hostowane lokalnie, a CSP pozwala tylko na `'self'`.
 - Porównanie zapisuje tylko liczby i top 5 twórców pod skrótem losowego identyfikatora. Linki do udostępnienia nie zawierają nazwy konta, wiadomości ani wyszukiwań i mają `noindex`.
 - **Prawo do usunięcia:** `POST /api/forget` oraz przycisk na stronie `/privacy.html` usuwają dane porównania i linki utworzone w danej przeglądarce.
@@ -80,7 +80,6 @@ Parser obsługuje starszy (`string_map_data`) i nowszy (`label_values` z zagnie�
 
 | Endpoint | Opis |
 |---|---|
-| `POST /api/oembed` | Proxy do oEmbed TikToka z cache na dysku, kolejką i limitem per IP |
 | `POST /api/compare` | Anonimowe porównanie (slajd pojawia się od `MIN_COMPARE` osób w danym roku) |
 | `POST /api/share` | Zapisuje podsumowanie (bez nazwy konta), zwraca link `/w/:id` i klucz do usunięcia |
 | `POST /api/forget` | Usuwa dane porównania i linki danej przeglądarki (RODO art. 17) |
@@ -92,7 +91,7 @@ Ustaw `ADMIN_PASSWORD` (długie, losowe hasło) i wejdź na `/admin`. Panel poka
 - unikalnych odwiedzających i wyświetlenia;
 - wgrane pliki i konwersję;
 - platformę, urządzenia i skąd ludzie przychodzą;
-- jak często włączane są opcje i średnią wielkość próbki;
+- jak często ludzie wybierają porównanie i wszystkie lata zamiast jednego roku;
 - listę utworzonych linków z możliwością usunięcia.
 
 Celowo **nie pokazuje, kim są użytkownicy**: serwer nie zapisuje adresów IP ani nazw kont. Unikalni odwiedzający są liczeni skrótem z dzienną losową solą trzymaną tylko w pamięci, jak w Plausible. Po 10 błędnych hasłach z jednego IP logowanie jest blokowane na godzinę.
@@ -104,7 +103,6 @@ Celowo **nie pokazuje, kim są użytkownicy**: serwer nie zapisuje adresów IP a
 | `PORT` | `3000` | Port HTTP |
 | `DATA_DIR` | `./data` | Gdzie zapisywać cache, porównania i linki |
 | `MIN_COMPARE` | `20` | Od ilu osób pokazywać „Ty vs reszta” |
-| `OEMBED_CONCURRENCY` | `8` | Równoległe zapytania do TikToka |
 | `TRUST_PROXY` | (brak) | Ustaw `1` za reverse proxy (IP z `X-Forwarded-For`) |
 | `ADMIN_PASSWORD` | (brak) | Hasło do panelu `/admin`. Bez niego panel jest wyłączony (404). |
 | `CONTROLLER_NAME` | (brak) | **Wymagane (RODO):** administrator danych w polityce prywatności |
@@ -123,7 +121,7 @@ public/js/slides.js  treść slajdów
 public/js/player.js  pionowy feed, gesty, przejścia
 public/js/audio.js   muzyka i efekty dźwiękowe (Web Audio)
 public/js/fx.js      konfetti, animowane tła, kinetyczna typografia
-public/js/net.js     twórcy (oEmbed), porównanie, linki
+public/js/net.js     porównanie z innymi, linki
 public/js/card.js    karta PNG do udostępnienia
 public/js/instagram.js  parser eksportu Instagrama
 public/js/combine.js  łączenie eksportów z TikToka i Instagrama

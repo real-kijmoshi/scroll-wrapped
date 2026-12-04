@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Scroll Wrapped: serwer bez zależności (Node 18+).
 //  - serwuje frontend z ./public
-//  - POST /api/oembed  -> proxy + cache do publicznego oEmbed TikToka (autor, opis, miniatura)
 //  - POST /api/compare -> anonimowe porównanie z innymi użytkownikami (tylko liczby)
 //  - POST /api/share   -> zapisuje kartę podsumowania, zwraca link /w/:id
 'use strict';
@@ -14,9 +13,7 @@ const crypto = require('node:crypto');
 const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
-const OEMBED = process.env.OEMBED_BASE || 'https://www.tiktok.com/oembed';
 const MIN_COMPARE = Number(process.env.MIN_COMPARE ?? 20);
-const MAX_CONC = Number(process.env.OEMBED_CONCURRENCY) || 8;
 // RODO: dane administratora do polityki prywatności i okresy przechowywania
 const CONTROLLER_NAME = process.env.CONTROLLER_NAME || '';
 const CONTACT_EMAIL = process.env.CONTACT_EMAIL || '';
@@ -47,67 +44,9 @@ function allow(ip, kind, cost, max) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k); }, 600e3).unref();
 
-/* ---------- oEmbed: cache + kolejka ---------- */
-const CACHE_F = path.join(DATA, 'oembed-cache.json');
-const CACHE_MAX = 200000;
-const cache = new Map(Object.entries(loadJSON(CACHE_F, {})));
-function cacheGet(id) {
-  const e = cache.get(id);
-  if (!e) return undefined;
-  if (e.m === null && Date.now() - e.t > 864e5) return undefined; // porażki ponawiamy po dobie
-  return e.m;
-}
-function cacheSet(id, m) {
-  cache.delete(id); cache.set(id, { m, t: Date.now() });
-  while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
-  saveLater(CACHE_F, () => Object.fromEntries(cache));
-}
-let active = 0; const queue = [];
-const limit = fn => new Promise((res, rej) => {
-  const run = () => { active++; fn().then(res, rej).finally(() => { active--; if (queue.length) queue.shift()(); }); };
-  active < MAX_CONC ? run() : queue.push(run);
-});
-const SAFE_LINK = /^https:\/\/(www\.|m\.|vm\.)?tiktok(v)?\.com\/[\w@.\-/]+\/?$/;
-const FORMATS = [
-  (id, link) => (link && SAFE_LINK.test(link) ? link : null),
-  id => `https://www.tiktok.com/@/video/${id}`,
-  id => `https://www.tiktok.com/video/${id}`,
-];
-let goodFmt = null;
-async function oembedOnce(url) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const r = await fetch(`${OEMBED}?url=${encodeURIComponent(url)}`, {
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; ScrollWrapped/1.0)', accept: 'application/json' },
-      signal: AbortSignal.timeout(8000),
-    }).catch(() => null);
-    if (r && r.status === 429) { await new Promise(s => setTimeout(s, 1500 * (attempt + 1))); continue; }
-    if (!r || !r.ok) return null;
-    const j = await r.json().catch(() => null);
-    if (!j) return null;
-    const u = j.author_unique_id || (String(j.author_url || '').match(/@([^/?]+)/) || [])[1];
-    if (!u) return null;
-    return {
-      u: String(u).slice(0, 64), n: String(j.author_name || u).slice(0, 80),
-      t: String(j.title || '').slice(0, 400), th: /^https:\/\//.test(j.thumbnail_url || '') ? j.thumbnail_url : '',
-    };
-  }
-  return null;
-}
-async function resolveVideo(id, link) {
-  const hit = cacheGet(id);
-  if (hit !== undefined) return hit;
-  const m = await limit(async () => {
-    if (goodFmt !== null) { const u = FORMATS[goodFmt](id, link); if (u) { const r = await oembedOnce(u); if (r) return r; } }
-    for (let i = 0; i < FORMATS.length; i++) {
-      if (i === goodFmt) continue;
-      const u = FORMATS[i](id, link); if (!u) continue;
-      const r = await oembedOnce(u); if (r) { goodFmt = i; return r; }
-    }
-    return null;
-  });
-  cacheSet(id, m);
-  return m;
-}
+// Rozpoznawanie twórców przez oEmbed TikToka zostało usunięte (TikTok przestał zwracać autorów).
+// Stara pamięć podręczna z numerami filmów nie jest już potrzebna, więc ją kasujemy.
+try { fs.rmSync(path.join(DATA, 'oembed-cache.json'), { force: true }); } catch {}
 
 /* ---------- porównania ---------- */
 const SUB_F = path.join(DATA, 'submissions.json');
@@ -240,7 +179,7 @@ let saltDay = '', salt = '', seen = new Set();
 function day() {
   const d = today();
   if (d !== saltDay) { saltDay = d; salt = crypto.randomBytes(16).toString('hex'); seen = new Set(); }
-  return (stats.days[d] ||= { views: 0, visitors: 0, mobile: 0, desktop: 0, refs: {}, starts: 0, tiktok: 0, instagram: 0, enrich: 0, compare: 0, sampleSum: 0, oembed: 0, compareSaved: 0, shares: 0, shareViews: 0, forgets: 0 });
+  return (stats.days[d] ||= { views: 0, visitors: 0, mobile: 0, desktop: 0, refs: {}, starts: 0, tiktok: 0, instagram: 0, compare: 0, allYears: 0, compareSaved: 0, shares: 0, shareViews: 0, forgets: 0 });
 }
 function bump(field, n = 1) { const d = day(); d[field] = (d[field] || 0) + n; saveLater(STATS_F, () => stats); }
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|headless/i;
@@ -267,7 +206,7 @@ async function adminData() {
   }
   list.sort((a, b) => b.t - a.t);
   const days = Object.keys(stats.days).sort().slice(-365).map(k => ({ date: k, ...stats.days[k] }));
-  return { days, storage: { videosCached: cache.size, compareEntries: Object.keys(subs).length, shares: list.length }, recentShares: list.slice(0, 50) };
+  return { days, storage: { compareEntries: Object.keys(subs).length, shares: list.length }, recentShares: list.slice(0, 50) };
 }
 
 const ipOf = req => (process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '?';
@@ -276,17 +215,6 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const ip = ipOf(req);
   try {
-    if (req.method === 'POST' && url.pathname === '/api/oembed') {
-      const body = await readBody(req, 64e3);
-      const items = (Array.isArray(body.items) ? body.items : []).slice(0, 60)
-        .map(x => ({ id: String(x?.id || ''), link: String(x?.link || '') })).filter(x => /^\d{6,25}$/.test(x.id));
-      const uncached = items.filter(x => cacheGet(x.id) === undefined).length;
-      if (!allow(ip, 'oe', uncached, 25000)) return send(res, 429, { error: 'Za dużo zapytań, spróbuj za godzinę.' });
-      const out = {};
-      await Promise.all(items.map(async x => { out[x.id] = await resolveVideo(x.id, x.link); }));
-      if (uncached) bump('oembed', uncached);
-      return send(res, 200, { results: out });
-    }
     if (req.method === 'POST' && url.pathname === '/api/compare') {
       if (!allow(ip, 'cmp', 1, 60)) return send(res, 429, { error: 'Za dużo zapytań.' });
       const result = compare(await readBody(req, 8e3)); bump('compareSaved');
@@ -322,7 +250,7 @@ const server = http.createServer(async (req, res) => {
       bump('forgets');
       return send(res, 200, { ok: true, compare, shares });
     }
-    if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, version: VERSION, cached: cache.size, cachedResolved: [...cache.values()].filter(e => e.m).length, submissions: Object.keys(subs).length });
+    if (req.method === 'GET' && url.pathname === '/api/health') return send(res, 200, { ok: true, version: VERSION, submissions: Object.keys(subs).length });
     if (req.method === 'GET' && url.pathname.startsWith('/w/')) {
       const id = url.pathname.slice(3);
       if (!SHARE_ID.test(id)) return send(res, 404, 'Nie ma takiej strony', 'text/plain; charset=utf-8');
@@ -337,7 +265,7 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req, 2e3);
       if (b.type === 'start') {
         bump('starts'); bump(b.platform === 'instagram' ? 'instagram' : 'tiktok');
-        if (b.enrich) { bump('enrich'); bump('sampleSum', Math.min(20000, Math.max(0, Number(b.sample) || 0))); }
+        if (b.allYears) bump('allYears');
         if (b.compare) bump('compare');
       }
       return send(res, 204, '');

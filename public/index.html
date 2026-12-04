@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scroll Wrapped: Twój rok na TikToku</title>
-<meta name="description" content="Podsumowanie roku na TikToku jak Spotify Wrapped: twórcy, tematy, złota godzina, BFF i porównanie z innymi. Liczone w Twojej przeglądarce.">
+<meta name="description" content="Podsumowanie roku na TikToku jak Spotify Wrapped: czas, sesje, złota godzina, BFF, wszystkie lata i porównanie z innymi. Liczone w Twojej przeglądarce.">
 <meta name="theme-color" content="#0b0b0f">
 <meta property="og:title" content="Scroll Wrapped: Twój rok na TikToku">
 <meta property="og:description" content="Ile godzin zjadł Ci TikTok w tym roku? Kogo oglądasz najwięcej? Wrzuć eksport danych i sprawdź.">
@@ -25,7 +25,7 @@
         <button role="tab" data-plat="tiktok" aria-selected="true">TikTok</button><button role="tab" data-plat="instagram" aria-selected="false">Instagram</button>
       </div>
       <h1>Ile godzin zjadł Ci <span data-p="app">TikTok</span> w 2026?</h1>
-      <p data-p="lead">Wrzuć eksport swoich danych z TikToka. Policzymy, kogo oglądasz najczęściej, o której scrollujesz najwięcej, ile trwała Twoja najdłuższa sesja i komu wysyłasz najwięcej filmików. Wynik dostajesz jako krótką opowieść z muzyką, jak podsumowanie roku w Spotify.</p>
+      <p data-p="lead">Wrzuć eksport swoich danych z TikToka. Policzymy, ile czasu naprawdę scrollujesz, o której najwięcej, ile trwała Twoja najdłuższa sesja i komu wysyłasz najwięcej filmików. Wynik dostajesz jako krótką opowieść z muzyką, jak podsumowanie roku w Spotify.</p>
 
       <div id="drop" tabindex="0" role="button" aria-label="Wybierz plik z danymi">
         <div><b data-p="drop">Upuść tu plik z TikToka</b><small data-p="dropsmall">user_data_tiktok.json albo cały .zip</small></div>
@@ -36,7 +36,7 @@
 
       <div id="setup" class="hidden">
         <h2>Plik wczytany. Prawie gotowe.</h2>
-        <p class="setup-note">Obie opcje są dobrowolne i domyślnie wyłączone. Bez nich zobaczysz wszystko poza twórcami, tematami i porównaniem z innymi. Szczegóły w <a href="privacy.html" target="_blank" rel="noopener">polityce prywatności</a>.</p>
+        <p class="setup-note">Wszystko liczymy w Twojej przeglądarce. Jedyna opcja, która coś wysyła na serwer, to porównanie z innymi: jest dobrowolne i domyślnie wyłączone. Szczegóły w <a href="privacy.html" target="_blank" rel="noopener">polityce prywatności</a>.</p>
 
         <div class="opt-block combine" id="combineBox">
           <div id="combineAsk"><b>Masz też eksport z <span id="otherPlat">Instagrama</span>?</b> Dodaj go, a połączymy oba w jedno podsumowanie. <button type="button" class="linkish" id="addOther">Dodaj drugi plik</button></div>
@@ -48,17 +48,9 @@
           </div>
         </div>
 
-        <div class="opt-block" id="enrichBlock">
-          <label class="opt-main"><input type="checkbox" id="enrichChk"><span><b>Rozpoznaj twórców i tematy</b>Numery wybranych filmów trafiają do naszego serwera, który pyta publiczne API TikToka, kto je nagrał. Serwer nie zapisuje, od kogo pochodzi zapytanie.</span></label>
-          <div class="sample" id="sampleBox">
-            <div class="seg-mode" role="group" aria-label="Sposób wyboru">
-              <button type="button" data-mode="count" aria-pressed="true">Liczba filmów</button><button type="button" data-mode="pct" aria-pressed="false">Procent historii</button>
-            </div>
-            <div class="sample-row"><span id="sampleLabel">Ile filmów sprawdzić</span><output id="sampleOut"></output></div>
-            <input type="range" id="sampleN" min="100" max="3000" step="100" value="500" aria-label="Liczba filmów do rozpoznania">
-            <input type="range" id="samplePct" min="1" max="100" step="1" value="5" aria-label="Procent historii do rozpoznania" hidden>
-            <div class="sample-row hint"><span>szybciej, mniej dokładnie</span><span id="sampleEta"></span><span>wolniej, dokładniej</span></div>
-          </div>
+        <div class="opt-block">
+          <b class="opt-title">Jaki okres?</b>
+          <div class="seg-mode years" id="yearSeg" role="group" aria-label="Okres"></div>
         </div>
 
         <div class="opt-block" id="cmpRow">
@@ -94,8 +86,8 @@
       <div>
         <h2>Co zobaczysz</h2>
         <div class="list">
-          <div><b>Twórcy</b>Kogo oglądasz najwięcej, także konta, których nie obserwujesz.</div>
-          <div><b>Tematy</b>Jaki procent Twojego feedu to jedzenie, memy, gaming i reszta.</div>
+          <div><b>Jeden rok albo wszystkie</b>Podsumowanie wybranego roku albo całej historii: od pierwszego filmu do dziś.</div>
+          <div><b>Noc</b>Najpóźniejsza godzina scrollowania i ile filmów poleciało po 23:00.</div>
           <div><b>Czas</b>Liczony z odstępów między filmami, z podziałem na sesje.</div>
           <div><b>Najdłuższa sesja</b>Kiedy i ile filmów poleciało bez przerwy.</div>
           <div><b>Złota godzina</b>Pora dnia, rekordowy dzień i najdłuższa seria dni.</div>
@@ -109,7 +101,7 @@
       <div>
         <h2>Co się dzieje z Twoimi danymi</h2>
         <p>Plik jest czytany w Twojej przeglądarce i nie jest nigdzie wysyłany. Wiadomości, wyszukiwania i komentarze nie opuszczają komputera. Nie używamy ciasteczek, analityki ani zewnętrznych skryptów i fontów.</p>
-        <p>Serwer dostaje coś tylko wtedy, gdy sam(a) włączysz którąś z dwóch opcji po wybraniu pliku: rozpoznawanie twórców (numery wybranych filmów) albo porównanie z innymi (kilka liczb). Obie są domyślnie wyłączone. <a href="privacy.html">Pełna polityka prywatności</a> opisuje, co dokładnie, po co i jak długo przechowujemy oraz jak to usunąć.</p>
+        <p>Serwer dostaje coś tylko wtedy, gdy włączysz porównanie z innymi: wtedy trafia tam kilka liczb (np. ile filmów), bez nazwy konta i treści. Ta opcja jest domyślnie wyłączona. <a href="privacy.html">Pełna polityka prywatności</a> opisuje, co dokładnie, po co i jak długo przechowujemy oraz jak to usunąć.</p>
         <p>To niezależny projekt, niezwiązany z TikTok ani ByteDance.</p>
       </div>
     </section>
@@ -122,8 +114,6 @@
   <div id="ldCount"></div>
   <div id="ldMsg"></div>
   <div id="ldTitle"></div>
-  <div id="ldBar"><i></i></div>
-  <button id="ldSkip">pomiń rozpoznawanie twórców</button>
 </div>
 
 <div id="story" class="hidden">

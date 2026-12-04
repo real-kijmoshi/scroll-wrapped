@@ -1,6 +1,6 @@
 {
   "name": "scroll-wrapped",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "description": "Nieoficjalne podsumowanie roku na TikToku w stylu Spotify Wrapped, liczone z eksportu danych",
   "license": "MIT",

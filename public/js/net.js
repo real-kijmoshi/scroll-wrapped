@@ -1,68 +1,7 @@
 "use strict";
-/* Sieć: rozpoznawanie twórców (oEmbed), anonimowe porównanie, linki */
-/* ============ TWÓRCY + TEMATY (oEmbed TikToka) ============ */
-const META = new Map();   // videoId -> {u, n, t, th} | null
-let FMT = null, ENRICH_OK = null, abortEnrich = false;
-const FORMATS = [
-  (id, link) => link && /tiktok/.test(link) ? link : null,
-  id => `https://www.tiktok.com/@/video/${id}`,
-  id => `https://www.tiktok.com/video/${id}`,
-];
-async function fetchMeta(id, link){
-  const tryFmt = async i => {
-    const u = FORMATS[i](id, link); if (!u) return null;
-    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 7000);
-    try {
-      const r = await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(u), {signal:ctl.signal});
-      if (!r.ok) return null;
-      const j = await r.json();
-      const uid = j.author_unique_id || (String(j.author_url||'').match(/@([^/?]+)/)||[])[1];
-      return uid ? {u:uid, n:j.author_name||uid, t:j.title||'', th:j.thumbnail_url||''} : null;
-    } catch { return null; } finally { clearTimeout(to); }
-  };
-  if (FMT !== null) return tryFmt(FMT);
-  for (let i=0;i<FORMATS.length;i++){ const m = await tryFmt(i); if (m){ FMT = i; return m; } }
-  return null;
-}
-async function enrichDirect(items, onProg){
-  const todo = [...new Map(items.map(x => [vidId(x.link), x.link])).entries()].filter(([id]) => id && !META.has(id));
-  const total = todo.length; let done = 0, okN = 0, i = 0;
-  if (!total || ENRICH_OK === false) return;
-  async function worker(){
-    while (i < todo.length && !abortEnrich){
-      const [id, link] = todo[i++];
-      const m = await fetchMeta(id, link);
-      META.set(id, m); done++; if (m) okN++;
-      onProg(done, total, okN);
-      if (done >= 12 && okN === 0){ ENRICH_OK = false; abortEnrich = true; }
-    }
-  }
-  await Promise.all(Array.from({length:6}, worker));
-  if (okN > 0) ENRICH_OK = true;
-}
+/* Sieć: anonimowe porównanie z innymi i linki do udostępnienia */
 const API = /^https?:$/.test(location.protocol);
-async function enrich(items, onProg){
-  if (!API) return enrichDirect(items, onProg);
-  const todo = [...new Map(items.map(x => [vidId(x.link), x.link])).entries()].filter(([id]) => id && !META.has(id));
-  if (!todo.length || ENRICH_OK === false) return;
-  const chunks = []; for (let i=0; i<todo.length; i+=40) chunks.push(todo.slice(i, i+40));
-  let done = 0, ok = 0, ci = 0;
-  async function worker(){
-    while (ci < chunks.length && !abortEnrich){
-      const ch = chunks[ci++];
-      try {
-        const r = await fetch('/api/oembed', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({items:ch.map(([id,link]) => ({id, link}))})});
-        if (r.status === 429){ abortEnrich = true; break; }
-        const j = await r.json();
-        for (const [id] of ch){ const m = j.results?.[id] ?? null; META.set(id, m); if (m) ok++; }
-      } catch { ch.forEach(([id]) => META.set(id, null)); }
-      done += ch.length; onProg(done, todo.length, ok);
-      if (done >= 80 && ok === 0){ ENRICH_OK = false; abortEnrich = true; }
-    }
-  }
-  await Promise.all([worker(), worker(), worker()]);
-  if (ok > 0) ENRICH_OK = true;
-}
+
 function anonToken(){
   let t = localStorage.getItem('sw_token');
   if (!t){ t = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join(''); localStorage.setItem('sw_token', t); }

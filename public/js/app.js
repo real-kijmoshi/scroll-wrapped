@@ -1,34 +1,14 @@
 "use strict";
 /* Przepływ aplikacji: strona startowa, wczytanie pliku, loader, start opowieści */
 const status = (m, err) => { const s = $('#status'); s.textContent = m; s.className = err ? 'err' : ''; };
-const LD_MSGS = ['Liczę wszystkie „jeszcze tylko jeden”…', 'Sprawdzam, kogo oglądasz o 2 w nocy…', 'Czytam hasztagi…', 'Szukam Twojej obsesji…', 'Prawie gotowe…'];
+const LD_MSGS = ['Liczę wszystkie „jeszcze tylko jeden”…', 'Sprawdzam, co oglądasz o 2 w nocy…', 'Układam Twój rok…', 'Prawie gotowe…'];
 
 async function prepare(year){
-  const inY = arr => year === 'all' ? arr : arr.filter(x => x.date.getFullYear() === year);
-  // ile filmów rozpoznać: stała liczba (~2/3 z historii, ~1/3 z polubień) albo procent historii z danego roku
-  const pool = {watch: inY(DATA.watch).filter(x => vidId(x.link)), likes: inY(DATA.likes).filter(x => vidId(x.link))};
-  const {nW, nL} = sampleSplit(pool.watch.length, pool.likes.length);
-  const samples = {watch: sample(pool.watch, nW), likes: sample(pool.likes, nL)};
-  // pierwszy film roku rozpoznajemy zawsze (slajd „pierwszy film”), ale nie wliczamy go do próbki
-  let firstW = null; for (const x of inY(DATA.watch)) if (vidId(x.link) && (!firstW || x.date < firstW.date)) firstW = x;
-  const need = samples.watch.concat(samples.likes, firstW ? [firstW] : []).filter(x => !META.has(vidId(x.link)));
   showLoader(true);
-  if ($('#enrichChk').checked && ENRICH_OK !== false && need.length){
-    abortEnrich = false;
-    let mi = 0; $('#ldTitle').textContent = 'Grzebię w Twoim feedzie…';
-    const iv = setInterval(() => swapTitle(LD_MSGS[mi++ % LD_MSGS.length]), 2400);
-    // bez liczb, które zdradzałyby wynik: tylko procent postępu
-    await enrich(need, (d, t) => {
-      const pct = Math.round(d / t * 100);
-      $('#ldBar i').style.width = pct + '%'; $('#ldCount').textContent = pct + '%';
-    });
-    clearInterval(iv);
-    if (ENRICH_OK === false) status('Nie udało się pobrać twórców z TikToka. Reszta statystyk działa.', true);
-  } else {
-    await new Promise(r => setTimeout(r, 900)); // krótki moment na „budowanie napięcia”
-  }
-  const S = compute(DATA, year, samples);
-  S.enrichTried = $('#enrichChk').checked && need.length > 0;
+  let mi = 0; const iv = setInterval(() => swapTitle(LD_MSGS[mi++ % LD_MSGS.length]), 700);
+  await new Promise(r => setTimeout(r, 1400));   // krótki moment na „budowanie napięcia”
+  clearInterval(iv);
+  const S = compute(DATA, year);
   S.cmp = await fetchCompare(S);
   showLoader(false);
   startStory(S);
@@ -36,14 +16,10 @@ async function prepare(year){
 function showLoader(on){
   if (on){
     $('#landing').classList.add('hidden'); $('#story').classList.add('hidden'); $('#loader').classList.remove('hidden');
-    $('#ldBar i').style.width = '0'; $('#ldCount').textContent = '';
-    const enriching = $('#enrichChk').checked;
-    $('#ldMsg').textContent = enriching ? 'rozpoznaję twórców i tematy' : 'liczę';
-    $('#ldBar').classList.toggle('hidden', !enriching); $('#ldSkip').classList.toggle('hidden', !enriching);
+    $('#ldTitle').textContent = LD_MSGS[0];
   } else $('#loader').classList.add('hidden');
 }
 function swapTitle(t){ const el = $('#ldTitle'); el.classList.remove('swap'); el.getBoundingClientRect(); el.textContent = t; el.classList.add('swap'); }
-$('#ldSkip').onclick = () => { abortEnrich = true; };
 
 function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL(src, document.baseURI).href; s.onload = ok; s.onerror = () => no(new Error('Twoja przeglądarka nie umie otworzyć .zip. Zaktualizuj ją albo rozpakuj plik i wrzuć same pliki .json.')); document.head.appendChild(s); }); }
 const isWanted = n => /\.json$/i.test(n) && !/__MACOSX|\/\._/.test(n);
@@ -108,61 +84,31 @@ function useView(){
   status(''); showSetup();
 }
 
-/* ---------- krok ustawień: dobrowolne zgody + wielkość próbki ---------- */
-const MAX_SAMPLE = 20000;   // ok. 13 min przy ~25 filmach/s
-let sampleMode = localStorage.getItem('sw_sample_mode') === 'pct' ? 'pct' : 'count';
-// Podział próbki między historię oglądania i polubienia; w trybie procentowym ten sam procent z obu
-function sampleSplit(w, l){
-  if (sampleMode === 'pct'){
-    const p = (Number($('#samplePct').value) || 5) / 100;
-    let nW = Math.round(w * p), nL = Math.round(l * p);
-    const k = Math.min(1, MAX_SAMPLE / Math.max(1, nW + nL));
-    return {nW: Math.round(nW * k), nL: Math.round(nL * k)};
-  }
-  const N = Number($('#sampleN').value) || 500, nW = Math.min(w, Math.round(N * 0.65));
-  return {nW, nL: Math.min(l, N - nW)};
-}
-const yearPool = () => { const y = YEARS[0], f = x => vidId(x.link) && x.date.getFullYear() === y; return [DATA.watch.filter(f).length, DATA.likes.filter(f).length]; };
-const sampleSize = () => { const {nW, nL} = sampleSplit(...yearPool()); return nW + nL; };
+/* ---------- krok ustawień: rok albo wszystkie lata, porównanie (dobrowolne) ---------- */
+let YEAR = null;
 function showSetup(){
-  const ig = DATA.platform === 'instagram';
-  // Instagram podaje autorów w eksporcie, więc nie ma czego wysyłać do TikToka
-  $('#enrichBlock').classList.toggle('hidden', ig || !DATA.watch.some(x => vidId(x.link)));
   $('#cmpRow').classList.toggle('hidden', !API || VIEW === 'both');
-  $('#enrichChk').checked = false; $('#cmpChk').checked = false;
+  $('#cmpChk').checked = false;
   $('#drop').classList.add('hidden'); $('#setup').classList.remove('hidden');
   // łączenie platform: propozycja dodania drugiego pliku albo wybór zakresu
   const both = !!(DATASETS.tiktok && DATASETS.instagram);
   $('#combineAsk').hidden = both; $('#combineMode').hidden = !both;
   $('#otherPlat').textContent = DATASETS.tiktok ? 'Instagrama' : 'TikToka';
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === VIEW));
-  updateSample();
+  // wybór okresu: każdy rok z danych + „wszystkie lata”, gdy jest ich więcej niż jeden
+  if (!YEARS.includes(YEAR) && YEAR !== 'all') YEAR = YEARS[0];
+  if (YEAR === 'all' && YEARS.length < 2) YEAR = YEARS[0];
+  const opts = YEARS.map(y => [y, String(y)]).concat(YEARS.length > 1 ? [['all', `Wszystkie lata (${YEARS[YEARS.length - 1]}–${YEARS[0]})`]] : []);
+  $('#yearSeg').innerHTML = opts.map(([v, l]) => `<button type="button" data-year="${v}" aria-pressed="${v === YEAR}">${l}</button>`).join('');
+  $('#yearSeg').querySelectorAll('[data-year]').forEach(btn => btn.onclick = () => { YEAR = btn.dataset.year === 'all' ? 'all' : Number(btn.dataset.year); showSetup(); });
   $('#setup').scrollIntoView({behavior:'smooth', block:'center'});
 }
-function updateSample(){
-  if (!DATA) return;
-  const pct = sampleMode === 'pct', [w, l] = yearPool(), n = sampleSize();
-  $('#sampleN').hidden = pct; $('#samplePct').hidden = !pct;
-  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === sampleMode));
-  $('#sampleLabel').textContent = pct ? `${$('#samplePct').value}% Twoich filmów z ${YEARS[0]}` : 'Ile filmów sprawdzić';
-  const capped = pct && Math.round((w + l) * $('#samplePct').value / 100) > MAX_SAMPLE;
-  $('#sampleOut').textContent = fmt(n) + ' filmów' + (capped ? ' (limit)' : '');
-  const sec = Math.max(5, Math.round(n / 25));   // ~25 filmów/s przez serwer
-  $('#sampleEta').textContent = sec < 60 ? `ok. ${sec} s` : `ok. ${Math.round(sec/60)} min`;
-  $('#sampleBox').classList.toggle('off', !$('#enrichChk').checked);
-  localStorage.setItem('sw_sample', $('#sampleN').value); localStorage.setItem('sw_sample_pct', $('#samplePct').value); localStorage.setItem('sw_sample_mode', sampleMode);
-}
-$('#sampleN').value = localStorage.getItem('sw_sample') || 500;
-$('#samplePct').value = localStorage.getItem('sw_sample_pct') || 5;
-$('#sampleN').oninput = updateSample; $('#samplePct').oninput = updateSample;
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { sampleMode = b.dataset.mode; updateSample(); });
-$('#enrichChk').onchange = updateSample;
 $('#goBtn').onclick = () => {
   Sound.unlock();
   // anonimowy licznik dla statystyk: tylko platforma i wybrane opcje, bez identyfikatorów
   if (API) fetch('/api/event', {method:'POST', keepalive:true, headers:{'content-type':'application/json'}, body:JSON.stringify({
-    type:'start', platform:DATA.platform || 'tiktok', enrich:$('#enrichChk').checked, compare:$('#cmpChk').checked, sample:sampleSize()})}).catch(() => {});
-  prepare(YEARS[0]);
+    type:'start', platform:DATA.platform || 'tiktok', compare:$('#cmpChk').checked, allYears: YEAR === 'all'})}).catch(() => {});
+  prepare(YEAR);
 };
 $('#addOther').onclick = () => { Sound.unlock(); fileIn.value = ''; fileIn.click(); };
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { VIEW = b.dataset.view; useView(); });
@@ -171,7 +117,7 @@ $('#cancelBtn').onclick = () => { DATA = null; delete DATASETS.tiktok; delete DA
 /* ---------- strona startowa ---------- */
 // przełącznik TikTok / Instagram: zmienia teksty i instrukcję (rozpoznawanie pliku i tak jest automatyczne)
 const PLAT_TEXT = {
-  tiktok:{app:'TikTok', lead:'Wrzuć eksport swoich danych z TikToka. Policzymy, kogo oglądasz najczęściej, o której scrollujesz najwięcej, ile trwała Twoja najdłuższa sesja i komu wysyłasz najwięcej filmików. Wynik dostajesz jako krótką opowieść z muzyką, jak podsumowanie roku w Spotify.', drop:'Upuść tu plik z TikToka', dropsmall:'user_data_tiktok.json albo cały .zip'},
+  tiktok:{app:'TikTok', lead:'Wrzuć eksport swoich danych z TikToka. Policzymy, ile czasu naprawdę scrollujesz, o której najwięcej, ile trwała Twoja najdłuższa sesja i komu wysyłasz najwięcej filmików. Wynik dostajesz jako krótką opowieść z muzyką, jak podsumowanie roku w Spotify.', drop:'Upuść tu plik z TikToka', dropsmall:'user_data_tiktok.json albo cały .zip'},
   instagram:{app:'Instagram', lead:'Wrzuć eksport swoich danych z Instagrama. Policzymy, czyje rolki oglądasz najczęściej, komu lajkujesz relacje, o której scrollujesz najwięcej, ile reklam przewinęło się przez Twój feed i z kim piszesz najwięcej. Wynik dostajesz jako krótką opowieść z muzyką.', drop:'Upuść tu plik z Instagrama', dropsmall:'cały .zip z eksportu (format JSON)'},
 };
 function setPlatform(pl){

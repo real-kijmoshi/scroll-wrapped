@@ -32,7 +32,7 @@ button{font:inherit;font-weight:700;border:0;background:#0b0b0f;color:#f4efe6;pa
   <header class="head"><b>scroll wrapped</b><a href="./">← wróć</a></header>
 
   <h1>Polityka prywatności</h1>
-  <p class="meta">Obowiązuje od 2 grudnia 2026 · wersja 2</p>
+  <p class="meta">Obowiązuje od 4 grudnia 2026 · wersja 3</p>
 
   <p>Scroll Wrapped liczy podsumowanie roku z eksportu danych, który pobierasz z TikToka (lub Instagrama). Najważniejsze w skrócie: <b>plik nie opuszcza Twojej przeglądarki</b>. Serwer dostaje cokolwiek tylko wtedy, gdy sam(a) włączysz jedną z opcjonalnych funkcji opisanych niżej. Nie używamy ciasteczek, narzędzi analitycznych, reklam ani zewnętrznych skryptów i fontów.</p>
 
@@ -43,10 +43,9 @@ button{font:inherit;font-weight:700;border:0;background:#0b0b0f;color:#f4efe6;pa
   <p>Cały plik eksportu (historia oglądania, polubienia, wiadomości, wyszukiwania, komentarze, obserwowani) jest czytany i analizowany lokalnie, na Twoim urządzeniu. Nie wysyłamy go na serwer i nie zapisujemy. Po zamknięciu karty nic z niego nie zostaje. Typ scrollera i pozostałe statystyki to wyliczenia dla zabawy, bez żadnych skutków prawnych.</p>
 
   <h2>3. Opcjonalne funkcje, które wymagają serwera</h2>
-  <p>Każda z nich jest domyślnie wyłączona i działa tylko po zaznaczeniu jej przed startem. Podstawą prawną jest Twoja zgoda (art. 6 ust. 1 lit. a RODO), którą możesz w każdej chwili wycofać.</p>
+  <p>Porównanie jest domyślnie wyłączone i działa tylko po zaznaczeniu go przed startem; link powstaje tylko, gdy sam(a) klikniesz „Link”. Podstawą prawną jest Twoja zgoda (art. 6 ust. 1 lit. a RODO), którą możesz w każdej chwili wycofać.</p>
   <table>
     <tr><th>Funkcja</th><th>Jakie dane</th><th>Po co</th><th>Jak długo</th></tr>
-    <tr><td>Rozpoznawanie twórców i tematów</td><td>Numery wybranych filmów z Twojej historii (tyle, ile ustawisz: od 100 filmów do wybranego procentu historii, maksymalnie 20 000) oraz adres IP połączenia.</td><td>Serwer pyta publiczne API TikToka (oEmbed), kto nagrał dany film i jaki ma opis. Do TikToka trafia tylko numer filmu, nie Twój adres IP ani nic, co Cię identyfikuje.</td><td>Adres IP: tylko w pamięci, do 1 godziny, wyłącznie do ograniczania liczby zapytań. Informacje o filmach (autor, opis) to dane publiczne, przechowywane w pamięci podręcznej bez powiązania z Tobą.</td></tr>
     <tr><td>Porównanie z innymi</td><td>Kilka liczb (np. liczba obejrzanych filmów, polubień, komentarzy, najdłuższa seria, godzina szczytu), temat roku, top 5 twórców i rok. Do tego skrót (hash) losowego identyfikatora zapisanego w Twojej przeglądarce.</td><td>Policzenie, jak wypadasz na tle innych osób („oglądasz więcej niż 80% osób”).</td><td>{{COMPARE_DAYS}} dni albo do usunięcia przez Ciebie.</td></tr>
     <tr><td>Link do udostępnienia</td><td>Podsumowanie: liczby, top twórcy, temat roku, typ scrollera. <b>Bez</b> nazwy konta, wiadomości, osób z czatów i wyszukiwań.</td><td>Publiczna strona pod losowym adresem, którą możesz komuś wysłać. Strony nie są indeksowane w wyszukiwarkach.</td><td>{{SHARE_DAYS}} dni albo do usunięcia przez Ciebie.</td></tr>
   </table>
@@ -57,13 +56,13 @@ button{font:inherit;font-weight:700;border:0;background:#0b0b0f;color:#f4efe6;pa
   <h2>5. Pamięć przeglądarki (localStorage)</h2>
   <p>Nie używamy ciasteczek. W pamięci przeglądarki zapisujemy tylko:</p>
   <ul>
-    <li><code>sw_muted</code>, <code>sw_sample</code>: Twoje ustawienia (wyciszenie, wybrana liczba filmów). Niezbędne do działania funkcji, o które prosisz.</li>
+    <li><code>sw_muted</code>: Twoje ustawienie wyciszenia. Niezbędne do działania funkcji, o które prosisz.</li>
     <li><code>sw_token</code>: losowy identyfikator, tworzony dopiero po włączeniu porównania. Dzięki niemu Twój ponowny wynik zastępuje poprzedni zamiast się dublować i możesz go potem usunąć.</li>
     <li><code>sw_shares</code>: klucze do usuwania Twoich linków. Powstają tylko, gdy utworzysz link.</li>
   </ul>
 
   <h2>6. Odbiorcy i przekazywanie poza EOG</h2>
-  <p>Twoich danych nie sprzedajemy ani nie udostępniamy nikomu. Serwer wysyła do TikToka (TikTok Pte. Ltd. i podmioty powiązane, także poza EOG) wyłącznie numery publicznych filmów, bez danych, które pozwalają Cię zidentyfikować. Serwis działa na infrastrukturze dostawcy hostingu, który technicznie może przetwarzać adresy IP w logach sieciowych jako podmiot przetwarzający.</p>
+  <p>Twoich danych nie sprzedajemy ani nie udostępniamy nikomu. Serwer nie wysyła niczego do TikToka, Instagrama ani innych firm. Serwis działa na infrastrukturze dostawcy hostingu, który technicznie może przetwarzać adresy IP w logach sieciowych jako podmiot przetwarzający.</p>
 
   <h2>7. Twoje prawa</h2>
   <p>Masz prawo do dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia oraz do wycofania zgody w dowolnym momencie (bez wpływu na zgodność z prawem przetwarzania przed jej wycofaniem). Masz też prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa, uodo.gov.pl).</p>

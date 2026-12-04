@@ -78,17 +78,27 @@ function buildSlides(S, years){
   const hh = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
   const dk = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   // autor filmu: Instagram podaje go w eksporcie, TikTok tylko po rozpoznaniu
-  const metaOf = x => x && x.user ? {u:x.user} : x && x.link ? META.get(vidId(x.link)) : null;
+  // autor filmu jest tylko w eksporcie Instagrama
+  const metaOf = x => x && x.user ? {u:x.user} : null;
+  const all = S.year === 'all', Y0 = all && S.years ? S.years[0].y : null, Y1 = all && S.years ? S.years[S.years.length - 1].y : null;
+  const dFull = d => `${dateNice(dk(d))} ${d.getFullYear()}`;
 
   // 1. start
   L.push(slide('ink', {b:'rings', e:0}, 'SCROLL', `
     <div class="kick up">Scroll Wrapped</div>
-    <div class="disp d-xl up t1" style="color:var(--acc)">${ys ? Vis.odo(Number(ys)).replace(/&thinsp;/g,'') : 'ALL'}</div>
-    <div class="disp d-m up t2">Twój rok ${S.pf.na}.<br><em>Zaczynamy.</em></div>
-    ${S.enrichTried && !S.creators.length ? `<div class="fine up t4">Twórców nie udało się tym razem rozpoznać, więc ich slajdów nie będzie.</div>` : ''}`));
+    <div class="disp d-xl up t1" style="color:var(--acc)${all ? ';font-size:clamp(64px,19vmin,120px)' : ''}">${ys ? Vis.odo(Number(ys)).replace(/&thinsp;/g,'') : `${Y0}–${String(Y1).slice(2)}`}</div>
+    <div class="disp d-m up t2">${all ? `Wszystkie Twoje lata ${S.pf.na}.` : `Twój rok ${S.pf.na}.`}<br><em>Zaczynamy.</em></div>`));
 
   // 2. pierwszy film roku
-  if (S.first && S.year !== 'all'){
+  if (S.first && all){
+    // pierwszy film w ogóle: data z rokiem i ile to już lat
+    const m = metaOf(S.first), mo = Math.max(0, Math.round((Date.now() - S.first.date) / (30.44 * 864e5))), yrs = Math.floor(mo / 12), rest = mo % 12;
+    L.push(slide('indigo', {b:'stars', e:0}, 'START', `
+      <div class="kick up">Twój pierwszy film w historii</div>
+      <div class="disp d-l up t1" style="color:var(--acc)">${dFull(S.first.date)}</div>
+      <div class="disp d-s up t2">godz. ${hh(S.first.date)}. To było ${yrs ? `${yrs} ${plural(yrs,'rok','lata','lat')}${rest ? ` i ${rest} ${plural(rest,'miesiąc','miesiące','miesięcy')}` : ''}` : `${mo} ${plural(mo,'miesiąc','miesiące','miesięcy')}`} temu.</div>
+      ${m ? `<div class="pill up t3">od ${at(m.u)}</div>` : ''}`));
+  } else if (S.first){
     const m = metaOf(S.first);
     L.push(slide('indigo', {b:null, e:0}, 'START', `
       <div class="kick up">Pierwszy film roku</div>
@@ -128,7 +138,7 @@ function buildSlides(S, years){
       <div class="equiv">${eq.map((x, i) => `<div class="eq pop t${i * 2 + 2}" style="--r:${[-2, 1.5, -1][i]}deg"><span class="e">${x.e}</span><span class="n">${Vis.odo(x.n)}</span><span class="t">${x.t}</span></div>`).join('')}</div>`));
 
     // 7. przeciętny dzień: tarcza doby + procent czasu na jawie
-    const yearDays = S.year === 'all' ? Math.max(1, S.activeDays) : (S.year % 4 ? 365 : 366);
+    const yearDays = all ? (S.spanDays || Math.max(1, S.activeDays)) : (S.year % 4 ? 365 : 366);
     const awake = totalMin / (yearDays * 16 * 60), perHour = awake * 60;
     L.push(slide('orange', {b:null, e:1}, 'CODZIENNIE', `
       <div class="kick up">Przeciętny dzień</div>
@@ -212,6 +222,28 @@ function buildSlides(S, years){
 
   if (S.watch){
     // 11. rok w kratkach + rekord
+    // wszystkie lata: wyścig lat, zmiana złotej godziny, rekordy w historii
+    if (all && S.years && S.years.length > 1){
+      const ys2 = S.years, maxW = Math.max(...ys2.map(x => x.watch)), best = ys2.reduce((a, b) => b.watch > a.watch ? b : a);
+      const lastFull = ys2.length > 2 ? ys2[ys2.length - 2] : null, prevFull = ys2.length > 2 ? ys2[ys2.length - 3] : null;
+      const growth = lastFull && prevFull && prevFull.watch ? Math.round((lastFull.watch - prevFull.watch) / prevFull.watch * 100) : null;
+      L.push(slide('lime', {b:null, e:2, boom:1}, 'LATA', `
+        <div class="kick up">Rok po roku</div>
+        <div class="disp d-m up t1"><em>${best.y}</em> był rekordowy.</div>
+        <div class="race">${ys2.map((x, i) => `<div class="rr" style="--i:${i}"><span class="yy">${x.y}</span><i style="--w:${(x.watch / maxW * 100).toFixed(1)}%"${x.y === best.y ? ' class="top"' : ''}></i><span class="nn">${fmt(x.watch)}</span></div>`).join('')}</div>
+        <div class="body up t4">${growth != null ? `W ${lastFull.y} ${growth >= 0 ? `o ${growth}% więcej filmów` : `o ${-growth}% mniej filmów`} niż w ${prevFull.y}.` : `Łącznie ${fmt(S.watch)} filmów w ${ys2.length} ${plural(ys2.length,'rok','lata','lat')}.`}</div>`));
+      const h0 = ys2[0].peakHour, h1 = ys2[ys2.length - 1].peakHour, hs = h => String(h).padStart(2, '0') + ':00';
+      L.push(slide('night', {b:'stars', e:1}, 'RYTM', `
+        <div class="kick up">Jak zmieniał się Twój rytm</div>
+        <div class="disp d-m up t1">${h0 === h1 ? `Od lat ta sama godzina: <em>${hs(h1)}</em>.` : `Z <em>${hs(h0)}</em> na <em>${hs(h1)}</em>.`}</div>
+        <div class="rhythm">${ys2.map((x, i) => `<div class="rh pop t${Math.min(6, i + 2)}"><b>${hs(x.peakHour)}</b><span>${x.y}</span><i style="--p:${(x.peakHour / 23 * 100).toFixed(0)}%"></i></div>`).join('')}</div>
+        <div class="body up t5" style="opacity:.8">${h1 >= 23 || h1 <= 3 ? 'Coraz później. Sowa w pełnej formie 🦉' : h1 > h0 ? 'Scrollowanie przesuwa się na później.' : h1 < h0 ? 'Scrollowanie przesuwa się na wcześniej.' : 'Stałość godna podziwu.'}</div>`));
+    }
+    if (all) L.push(slide('forest', {b:null, e:2, boom:1}, 'REKORD', `
+      <div class="kick up">Rekordowy dzień w historii</div>
+      <div class="disp d-xl up t1" style="color:var(--acc)">${Vis.odo(S.topDay[1])}</div>
+      <div class="disp d-s up t2">filmów ${dateNice(S.topDay[0])} ${S.topDay[0].slice(0, 4)}.</div>
+      ${S.topYM ? `<div class="pill up t3">najmocniejszy miesiąc: ${MONTHS[S.topYM.m].toLowerCase()} ${S.topYM.y} (${fmt(S.topYM.n)})</div>` : ''}`));
     if (S.year !== 'all') L.push(slide('forest', {b:null, e:2, boom:1}, String(S.year), `
       <div class="kick up">Twój rok dzień po dniu</div>
       ${Vis.heat(S.dayCounts, S.year, '#d8ffb0', '#ff2e63', S.topDay[0])}

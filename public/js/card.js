@@ -10,7 +10,8 @@ async function saveCard(S){
   g.fillStyle = C.ink; g.font = `800 56px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(('SCROLL WRAPPED ' + (S.year==='all'?'':S.year) + ' ✦ ').repeat(4), 0, 4); g.restore();
   g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
-  g.font = `800 230px ${F}`; g.fillText(S.year === 'all' ? 'ALL' : String(S.year), 62, 560);
+  const big = S.year === 'all' && S.years ? `${S.years[0].y}–${String(S.years[S.years.length - 1].y).slice(2)}` : String(S.year);
+  g.font = `800 ${big.length > 4 ? 170 : 230}px ${F}`; g.fillText(big, 62, 560, 960);
   g.font = `italic 400 80px ${SF}`; g.fillText(S.username ? '@'+S.username : 'mój rok '+S.pf.na, 74, 660, 930);
   const rows = [['Filmy', fmt(S.watch)], ['Czas', '~'+fmt(S.minutes/60)+' h']];
   if (S.creators[0]) rows.push(['Twórca nr 1', '@'+S.creators[0].u]);

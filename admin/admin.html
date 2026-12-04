@@ -173,9 +173,9 @@ function render(){
     el.innerHTML = items.some(x => x[1]) ? items.map(([l, n, extra]) => `<div class="row"><span>${esc(l)}</span><span class="num">${extra ?? fmt(n)}</span><div class="track"><i style="width:${n / max * 100}%"></i></div></div>`).join('') : '<div class="empty">Brak danych w tym okresie.</div>';
   };
   breakdown($('#bPlatform'), [['TikTok', sum(rows, 'tiktok')], ['Instagram', sum(rows, 'instagram')]]);
-  const en = sum(rows, 'enrich'), cp = sum(rows, 'compare');
+  const ay = sum(rows, 'allYears'), cp = sum(rows, 'compare');
   breakdown($('#bOptions'), [
-    ['Rozpoznawanie twórców', en, `${pct(en, S)} · śr. ${fmt(en ? sum(rows, 'sampleSum') / en : 0)} filmów`],
+    ['Wszystkie lata zamiast jednego', ay, pct(ay, S)],
     ['Porównanie z innymi', cp, pct(cp, S)],
   ]);
   breakdown($('#bDevice'), [['Telefon', sum(rows, 'mobile')], ['Komputer', sum(rows, 'desktop')]]);
@@ -184,7 +184,7 @@ function render(){
   breakdown($('#bRefs'), [['Wejścia bezpośrednie', Math.max(0, direct)], ...Object.entries(refs).sort((a, b) => b[1] - a[1]).slice(0, 8)]);
 
   const sh = DATA.recentShares;
-  $('#sharesSub').textContent = `${fmt(DATA.storage.shares)} aktywnych linków · ${fmt(DATA.storage.videosCached)} filmów w pamięci podręcznej`;
+  $('#sharesSub').textContent = `${fmt(DATA.storage.shares)} aktywnych linków`;
   $('#shares').innerHTML = sh.length ? `<table><thead><tr><th>Utworzono</th><th>Platforma</th><th class="n">Filmy</th><th>Typ</th><th>Twórca nr 1</th><th></th></tr></thead><tbody>${sh.map(x => `
     <tr><td>${new Date(x.t).toLocaleString('pl-PL', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})}</td><td>${x.platform === 'instagram' ? 'Instagram' : 'TikTok'}</td><td class="n">${fmt(x.watch)}</td><td>${esc(x.persona)}</td><td>${x.creator ? '@' + esc(x.creator) : '–'}</td>
     <td style="text-align:right;white-space:nowrap"><a href="/w/${esc(x.id)}" target="_blank" rel="noopener">otwórz</a> &nbsp;<button class="del" data-id="${esc(x.id)}">usuń</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nikt jeszcze nie utworzył linku.</div>';
