@@ -36,6 +36,15 @@ docker run -p 3000:3000 -v scroll-data:/data scroll-wrapped
 
 Działa na każdym hostingu Node (Render, Railway, Fly.io, VPS). Za reverse proxy ustaw `TRUST_PROXY=1`.
 
+## TikTok i Instagram razem
+
+Po wczytaniu jednego eksportu można dodać drugi („Dodaj drugi plik”) i wybrać: **Razem**, **Tylko TikTok** albo **Tylko Instagram**. W trybie „Razem”:
+- filmy, czas, kalendarz i wiadomości liczone są wspólnie;
+- sesje są łączone: przeskok z TikToka na Instagram bez przerwy to jedna sesja;
+- twórców z obu aplikacji łączymy po nazwie konta (TikTok z próbki, Instagram dokładnie);
+- dochodzi quiz „Gdzie spędzasz więcej czasu?” i slajd „TikTok vs Instagram” z podziałem czasu i złotą godziną każdej aplikacji;
+- porównanie z innymi jest wyłączone, bo suma z dwóch aplikacji nie jest porównywalna z wynikami z jednej.
+
 ## Jak liczymy czas oglądania
 
 Eksport nie zawiera czasu oglądania, ale ma godzinę każdego filmu. Odstęp między filmem A i następnym filmem B to w przybliżeniu czas oglądania A (maks. 3 min na film). Przerwa dłuższa niż 10 minut zamyka sesję, a ostatni film w sesji dostaje medianę odstępów. Jeśli znaczniki czasu są zbyt zgrubne (np. większość ma tę samą sekundę), wracamy do szacunku ~30 s na film i piszemy o tym na slajdzie.
@@ -116,7 +125,8 @@ public/js/audio.js   muzyka i efekty dźwiękowe (Web Audio)
 public/js/fx.js      konfetti, animowane tła, kinetyczna typografia
 public/js/net.js     twórcy (oEmbed), porównanie, linki
 public/js/card.js    karta PNG do udostępnienia
-public/js/instagram.js  parser eksportu Instagrama (beta)
+public/js/instagram.js  parser eksportu Instagrama
+public/js/combine.js  łączenie eksportów z TikToka i Instagrama
 public/js/zip.js     czytnik .zip bez bibliotek (DecompressionStream, ZIP64)
 public/vendor/       JSZip (MIT), tylko awaryjnie dla starych przeglądarek
 ```

@@ -69,7 +69,8 @@ function anonToken(){
   return t;
 }
 async function fetchCompare(S){
-  if (!API || S.year === 'all' || !S.watch || !$('#cmpChk').checked) return null;
+  // tryb „razem” pomijamy: suma z dwóch aplikacji nie jest porównywalna z wynikami z jednej
+  if (!API || S.year === 'all' || !S.watch || S.platform === 'both' || !$('#cmpChk').checked) return null;
   try {
     const r = await fetch('/api/compare', {method:'POST', headers:{'content-type':'application/json'}, signal:AbortSignal.timeout(5000), body:JSON.stringify({
       token:anonToken(), year:S.year, platform:S.platform, topic:S.topics[0]?.id || '', creators:S.creators.map(c => c.u),

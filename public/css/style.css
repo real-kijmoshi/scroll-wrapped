@@ -344,3 +344,14 @@ em,.serif{font-family:var(--S);font-style:italic;font-weight:400;letter-spacing:
 .plat-tabs button{border:0;background:none;border-radius:999px;padding:8px 18px;font-weight:700;font-size:15px;cursor:pointer;color:var(--ink)}
 .plat-tabs button[aria-selected="true"]{background:var(--ink);color:var(--cream)}
 .plat-tabs button[data-plat="instagram"][aria-selected="true"]{background:linear-gradient(90deg,#f58529,#dd2a7b 50%,#8134af);color:#fff}
+
+/* TikTok vs Instagram */
+.vsbar{display:flex;height:58px;border-radius:16px;overflow:hidden;gap:3px}
+.vsbar i{flex:0 0 0;display:flex;align-items:center;padding:0 12px;font-style:normal;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;animation:vsgrow 1.4s cubic-bezier(.2,1,.25,1) .6s forwards}
+.vsbar .tk{background:#f4efe6;color:#0b0b0f}
+.vsbar .ig{background:linear-gradient(90deg,#f58529,#dd2a7b 50%,#8134af);color:#fff;justify-content:flex-end}
+@keyframes vsgrow{to{flex-basis:max(var(--w),12%)}}
+.vsgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vsgrid b{display:block;font-size:clamp(30px,9vmin,46px);letter-spacing:-.04em;line-height:1}
+.vsgrid span{font-family:var(--M);font-size:11px;opacity:.75;line-height:1.4}
+.combine b{font-size:16px}

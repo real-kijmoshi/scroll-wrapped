@@ -89,14 +89,22 @@ async function handleFiles(fileList){
       // TikTok: jeden duży plik user_data_tiktok.json (ewentualnie kilka – łączymy)
       D = parseExport(files.length === 1 ? files[0].json : Object.fromEntries(files.map((f, i) => [f.path || 'f'+i, f.json])));
     }
-    runData(D);
+    if (!yearsIn(D).length) return status('Nie znalazłem w plikach żadnej aktywności z datami. Sprawdź, czy to eksport z TikToka albo Instagrama w formacie JSON.', true);
+    D.platform = D.platform || 'tiktok';
+    DATASETS[D.platform] = D;
+    // po dodaniu drugiej platformy domyślnie pokazujemy oba razem
+    VIEW = DATASETS.tiktok && DATASETS.instagram ? 'both' : D.platform;
+    useView();
   } catch (e){ console.error(e); status(e.message || String(e), true); }
 }
 const handleFile = f => handleFiles([f]);
 function run(json){ runData(parseExport(json)); }
-function runData(D){
-  DATA = D; YEARS = yearsIn(DATA);
-  if (!YEARS.length) return status('Nie znalazłem w plikach żadnej aktywności z datami. Sprawdź, czy to eksport z TikToka albo Instagrama w formacie JSON.', true);
+function runData(D){ D.platform = D.platform || 'tiktok'; DATASETS[D.platform] = D; VIEW = D.platform; useView(); }
+// Wczytane eksporty (po jednym na platformę) i to, co pokazujemy: tiktok / instagram / both
+const DATASETS = {}; let VIEW = 'tiktok';
+function useView(){
+  DATA = VIEW === 'both' ? mergeData(DATASETS.tiktok, DATASETS.instagram) : DATASETS[VIEW];
+  YEARS = yearsIn(DATA);
   status(''); showSetup();
 }
 
@@ -120,9 +128,14 @@ function showSetup(){
   const ig = DATA.platform === 'instagram';
   // Instagram podaje autorów w eksporcie, więc nie ma czego wysyłać do TikToka
   $('#enrichBlock').classList.toggle('hidden', ig || !DATA.watch.some(x => vidId(x.link)));
-  $('#cmpRow').classList.toggle('hidden', !API);
+  $('#cmpRow').classList.toggle('hidden', !API || VIEW === 'both');
   $('#enrichChk').checked = false; $('#cmpChk').checked = false;
   $('#drop').classList.add('hidden'); $('#setup').classList.remove('hidden');
+  // łączenie platform: propozycja dodania drugiego pliku albo wybór zakresu
+  const both = !!(DATASETS.tiktok && DATASETS.instagram);
+  $('#combineAsk').hidden = both; $('#combineMode').hidden = !both;
+  $('#otherPlat').textContent = DATASETS.tiktok ? 'Instagrama' : 'TikToka';
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === VIEW));
   updateSample();
   $('#setup').scrollIntoView({behavior:'smooth', block:'center'});
 }
@@ -151,7 +164,9 @@ $('#goBtn').onclick = () => {
     type:'start', platform:DATA.platform || 'tiktok', enrich:$('#enrichChk').checked, compare:$('#cmpChk').checked, sample:sampleSize()})}).catch(() => {});
   prepare(YEARS[0]);
 };
-$('#cancelBtn').onclick = () => { DATA = null; $('#setup').classList.add('hidden'); $('#drop').classList.remove('hidden'); fileIn.value = ''; };
+$('#addOther').onclick = () => { Sound.unlock(); fileIn.value = ''; fileIn.click(); };
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { VIEW = b.dataset.view; useView(); });
+$('#cancelBtn').onclick = () => { DATA = null; delete DATASETS.tiktok; delete DATASETS.instagram; $('#setup').classList.add('hidden'); $('#drop').classList.remove('hidden'); fileIn.value = ''; };
 
 /* ---------- strona startowa ---------- */
 // przełącznik TikTok / Instagram: zmienia teksty i instrukcję (rozpoznawanie pliku i tak jest automatyczne)

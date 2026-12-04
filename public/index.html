@@ -35,8 +35,18 @@
       <div id="status" role="status"></div>
 
       <div id="setup" class="hidden">
-        <h2>Plik wczytany. Dwie decyzje przed startem.</h2>
+        <h2>Plik wczytany. Prawie gotowe.</h2>
         <p class="setup-note">Obie opcje są dobrowolne i domyślnie wyłączone. Bez nich zobaczysz wszystko poza twórcami, tematami i porównaniem z innymi. Szczegóły w <a href="privacy.html" target="_blank" rel="noopener">polityce prywatności</a>.</p>
+
+        <div class="opt-block combine" id="combineBox">
+          <div id="combineAsk"><b>Masz też eksport z <span id="otherPlat">Instagrama</span>?</b> Dodaj go, a połączymy oba w jedno podsumowanie. <button type="button" class="linkish" id="addOther">Dodaj drugi plik</button></div>
+          <div id="combineMode" hidden>
+            <b>Masz dane z TikToka i Instagrama.</b> Co pokazać?
+            <div class="seg-mode" role="group" aria-label="Zakres danych" style="margin-top:10px">
+              <button type="button" data-view="both" aria-pressed="true">Razem</button><button type="button" data-view="tiktok" aria-pressed="false">Tylko TikTok</button><button type="button" data-view="instagram" aria-pressed="false">Tylko Instagram</button>
+            </div>
+          </div>
+        </div>
 
         <div class="opt-block" id="enrichBlock">
           <label class="opt-main"><input type="checkbox" id="enrichChk"><span><b>Rozpoznaj twórców i tematy</b>Numery wybranych filmów trafiają do naszego serwera, który pyta publiczne API TikToka, kto je nagrał. Serwer nie zapisuje, od kogo pochodzi zapytanie.</span></label>
@@ -138,6 +148,7 @@
 <script src="js/card.js?v={{V}}"></script>
 <script src="js/player.js?v={{V}}"></script>
 <script src="js/zip.js?v={{V}}"></script>
+<script src="js/combine.js?v={{V}}"></script>
 <script src="js/instagram.js?v={{V}}"></script>
 <script src="js/app.js?v={{V}}"></script>
 </body>

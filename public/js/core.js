@@ -14,6 +14,7 @@ const MAX_PER_VIDEO = 3 * 60;  // pojedynczy odstęp liczymy maksymalnie jako 3 
 const PF = {
   tiktok:    {app:'TikTok',    na:'na FYP',      w:'na Twoim FYP',      od:'od FYP',      bff:'TWÓJ TIKTOKOWY BFF'},
   instagram: {app:'Instagram', na:'na Reelsach', w:'w Twoich Reelsach', od:'od Reelsów',  bff:'TWÓJ INSTAGRAMOWY BFF'},
+  both:      {app:'TikTok i Instagram', na:'na FYP i w Reelsach', w:'na Twoim FYP i w Reelsach', od:'od FYP i Reelsów', bff:'TWÓJ BFF'},
 };
 const fmtDur = sec => { const h = Math.floor(sec/3600), m = Math.round((sec%3600)/60); return h ? `${h} h${m ? ' '+m+' min' : ''}` : `${Math.max(1,m)} min`; };
 
@@ -198,7 +199,7 @@ function compute(D, year, samples){
   // ludzie z wiadomości
   S.people = Object.entries(D.dms).map(([name, arr]) => {
     const m = inY(arr); if (!m.length) return null;
-    const mine = m.filter(x => x.from.toLowerCase() === D.me).length;
+    const mine = m.filter(x => x.mine ?? (x.from.toLowerCase() === D.me)).length;
     const vids = m.filter(x => isTikLink(x.content)).length;
     const em = {}; m.forEach(x => (x.content.match(/\p{Extended_Pictographic}/gu)||[]).forEach(e => em[e] = (em[e]||0)+1));
     const late = m.filter(x => { const h = x.date.getHours(); return h >= 23 || h < 4; }).length;
@@ -215,16 +216,7 @@ function compute(D, year, samples){
     S.creators = Object.values(cr).filter(c => c.c >= 2).sort((a,b)=>b.c-a.c).slice(0,5)
       .map(c => ({...c, est:c.c, follows:followSet.has(c.u.toLowerCase()), followKnown:followSet.size > 0}));
     S.resolved = src.length; S.exact = true;
-    // dane tylko z Instagrama: relacje, posty w feedzie, reklamy, własne publikacje
-    const top = (arr, n) => { const c = {}; arr.forEach(x => { if (x.user) c[x.user] = (c[x.user] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n); };
-    const sl = inY(D.storyLikes || []), ads = inY(D.ads || []), own = inY(D.own || []);
-    S.ig = {
-      storyLikes: sl.length, topStory: top(sl, 3),
-      postsSeen: inY(D.postsSeen || []).length,
-      ads: ads.length, topAds: top(ads, 3),
-      own: {post: own.filter(x => x.kind === 'post').length, story: own.filter(x => x.kind === 'story').length, reel: own.filter(x => x.kind === 'reel').length},
-      unfollowed: inY(D.unfollowed || []).length,
-    };
+    S.ig = igExtras(D, inY);
     S.topics = []; S.topTags = []; S.igTopics = (D.igTopics || []).slice(0, 10);
     S.newFollowNames = inY(D.following).map(f => f.user).filter(Boolean).slice(-6).reverse();
     S.persona = persona(S);
@@ -233,13 +225,29 @@ function compute(D, year, samples){
   const ws = samples.watch.map(x => META.get(vidId(x.link))).filter(Boolean);
   const ls = samples.likes.map(x => META.get(vidId(x.link))).filter(Boolean);
   const byWatch = ws.length >= 20, base = byWatch ? ws : ws.concat(ls);
-  const scale = byWatch ? S.watch / samples.watch.filter(x => META.get(vidId(x.link))).length : 1;
+  const tkWatch = W.filter(x => x.pf !== 'instagram').length;   // w trybie „razem” skalujemy tylko część z TikToka
+  const scale = byWatch ? tkWatch / samples.watch.filter(x => META.get(vidId(x.link))).length : 1;
   S.creatorBasis = byWatch ? 'watch' : 'mixed';
   const cr = {};
   base.forEach(m => { const k = m.u.toLowerCase(); (cr[k] ||= {u:m.u, n:m.n, c:0, th:[]}).c++; if (m.th && cr[k].th.length < 3) cr[k].th.push(m.th); });
   const crList = Object.values(cr).sort((a,b)=>b.c-a.c);
   S.creators = crList.filter(c => c.c >= 2).slice(0,5)
     .map(c => ({...c, est: Math.round(c.c*scale), follows: followSet.has(c.u.toLowerCase()), followKnown: followSet.size > 0}));
+  if (S.platform === 'both'){
+    // twórcy z obu aplikacji łączeni po nazwie konta: TikTok z próbki (szacunek), Instagram dokładnie
+    const all = {};
+    Object.values(cr).forEach(c => { const tk = Math.round(c.c * scale); all[c.u.toLowerCase()] = {u:c.u, n:c.n, c:c.c, th:c.th, est:tk, tk, ig:0}; });
+    W.forEach(x => { if (x.pf !== 'instagram' || !x.user) return; const k = x.user.toLowerCase(); (all[k] ||= {u:x.user, n:'', c:0, th:[], est:0, tk:0, ig:0}); all[k].est++; all[k].ig++; });
+    const list = Object.values(all).filter(c => c.est >= 2).sort((a, b) => b.est - a.est);
+    S.creators = list.slice(0, 5).map(c => ({...c, follows:followSet.has(c.u.toLowerCase()), followKnown:followSet.size > 0}));
+    S.bothCreators = list.filter(c => c.tk > 0 && c.ig > 0).slice(0, 3);
+    S.creatorBasis = 'watch'; S.exact = !ws.length;
+    // podział między aplikacjami: liczba filmów, czas i złota godzina każdej z nich
+    const part = pf => { const w = W.filter(x => (x.pf || 'tiktok') === pf), bh = Array(24).fill(0); w.forEach(x => bh[x.date.getHours()]++);
+      return {watch:w.length, minutes:watchTime(w).sec / 60, peakHour: w.length ? bh.indexOf(Math.max(...bh)) : null}; };
+    S.split = {tiktok:part('tiktok'), instagram:part('instagram')};
+    S.ig = igExtras(D, inY); S.igTopics = (D.igTopics || []).slice(0, 10);
+  }
   const tc = {}, hc = {}; let classified = 0;
   ws.concat(ls).forEach(m => { const {topic, tags} = topicOf(m.t); if (topic){ tc[topic] = (tc[topic]||0)+1; classified++; } tags.forEach(t => hc[t] = (hc[t]||0)+1); });
   S.topics = classified >= 5 ? Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,c]) => ({id, ...TOPICS[id], pct: c/classified})) : [];
@@ -248,6 +256,19 @@ function compute(D, year, samples){
   S.newFollowNames = inY(D.following).map(f => f.user).filter(Boolean).slice(-6).reverse();
   S.persona = persona(S);
   return S;
+}
+
+// dane tylko z Instagrama: relacje, posty w feedzie, reklamy, własne publikacje
+function igExtras(D, inY){
+  const top = (arr, n) => { const c = {}; arr.forEach(x => { if (x.user) c[x.user] = (c[x.user] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n); };
+  const sl = inY(D.storyLikes || []), ads = inY(D.ads || []), own = inY(D.own || []);
+  return {
+    storyLikes: sl.length, topStory: top(sl, 3),
+    postsSeen: inY(D.postsSeen || []).length,
+    ads: ads.length, topAds: top(ads, 3),
+    own: {post: own.filter(x => x.kind === 'post').length, story: own.filter(x => x.kind === 'story').length, reel: own.filter(x => x.kind === 'reel').length},
+    unfollowed: inY(D.unfollowed || []).length,
+  };
 }
 
 function persona(S){

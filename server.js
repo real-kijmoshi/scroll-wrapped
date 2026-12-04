@@ -154,7 +154,7 @@ function compare(body) {
 const SHARE_ID = /^[A-Za-z0-9_-]{8,12}$/;
 function cleanShare(b) {
   return {
-    year: str(b.year, 4), platform: b.platform === 'instagram' ? 'instagram' : 'tiktok', // nazwa konta celowo nie jest zapisywana
+    year: str(b.year, 4), platform: ['instagram', 'both'].includes(b.platform) ? b.platform : 'tiktok', // nazwa konta celowo nie jest zapisywana
     watch: num(b.watch, 1e7), hours: num(b.hours, 1e5), likes: num(b.likes, 1e7), peakHour: Math.round(num(b.peakHour, 23)),
     streak: num(b.streak, 366), topCreator: str(b.topCreator, 64), creators: (Array.isArray(b.creators) ? b.creators : []).slice(0, 5).map(c => str(c, 64)),
     topic: b.topic ? { e: str(b.topic.e, 8), l: str(b.topic.l, 30), pct: num(b.topic.pct, 1) } : null,
@@ -166,7 +166,7 @@ const sha = x => crypto.createHash('sha256').update(String(x)).digest('hex');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.round(n).toLocaleString('pl-PL');
 function sharePage(id, s) {
-  const title = `Mój rok: ${fmt(s.watch)} filmów ${s.platform === 'instagram' ? 'na Instagramie' : 'na TikToku'} w ${s.year}`;
+  const title = `Mój rok: ${fmt(s.watch)} filmów ${({instagram:'na Instagramie', both:'na TikToku i Instagramie'})[s.platform] || 'na TikToku'} w ${s.year}`;
   const desc = `${s.persona.emoji} ${s.persona.name} · ~${fmt(s.hours)} h scrollowania${s.topCreator ? ' · nr 1: @' + s.topCreator : ''}`;
   const rows = [['Obejrzane filmy', fmt(s.watch)], ['Czas', `~${fmt(s.hours)} h`], ['Polubienia', fmt(s.likes)],
     ['Złota godzina', String(s.peakHour).padStart(2, '0') + ':00'], ['Najdłuższa seria', `${fmt(s.streak)} dni`]];
@@ -193,7 +193,7 @@ a.b{display:inline-block;margin-top:34px;background:#fff;color:#0a0a0a;padding:1
 </style></head><body><div class="w">
 <div class="k">Scroll Wrapped ✦ ${esc(s.year)}</div>
 <h1>${fmt(s.watch)}</h1>
-<div class="u">${s.username ? '@' + esc(s.username) : (s.platform === 'instagram' ? 'mój rok na Instagramie' : 'mój rok na TikToku')}<small>obejrzanych filmów w ${esc(s.year)}</small></div>
+<div class="u">${s.username ? '@' + esc(s.username) : (({instagram:'mój rok na Instagramie', both:'mój rok na TikToku i Instagramie'})[s.platform] || 'mój rok na TikToku')}<small>obejrzanych filmów w ${esc(s.year)}</small></div>
 <div class="p">${rows.map(([k, v]) => `<div class="r"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>
 ${s.beat != null ? `<div class="beat">Ogląda więcej niż <em>${s.beat}%</em> osób, które sprawdziły swój rok.</div>` : ''}
 ${s.creators.length ? `<div class="cr"><div class="k" style="border:0">Top twórcy</div>${s.creators.map((c, i) => `<div><i>${i + 1}</i>@${esc(c)}</div>`).join('')}</div>` : ''}

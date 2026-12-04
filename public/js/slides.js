@@ -141,6 +141,24 @@ function buildSlides(S, years){
   }
 
   // 6. najdłuższa sesja
+  // TikTok + Instagram razem: quiz i podział czasu między aplikacjami
+  if (S.split && S.split.tiktok.watch && S.split.instagram.watch){
+    const t = S.split.tiktok, g = S.split.instagram, tot = t.minutes + g.minutes || 1, tp = Math.round(t.minutes / tot * 100);
+    const win = t.minutes >= g.minutes ? 'TikTok' : 'Instagram', hhh = h => h == null ? '–' : String(h).padStart(2, '0') + ':00';
+    L.push(quiz({...Object.fromEntries(['bg','fg','acc'].map((k,i) => [k, TH.lilac[i]])), kick:'Zgadnij', q:'Gdzie spędzasz więcej czasu?',
+      options:[win, win === 'TikTok' ? 'Instagram' : 'TikTok', 'Mniej więcej po równo'], correct: Math.abs(tp - 50) <= 5 ? 2 : 0,
+      right:'Dokładnie tak 🎯', wrong:'Niespodzianka 👀'}));
+    L.push(slide('ink', {b:null, e:2, boom:1}, 'VS', `
+      <div class="kick up">TikTok vs Instagram</div>
+      <div class="disp d-l up t1">${Math.max(tp, 100 - tp)}% <em>to ${win}</em></div>
+      <div class="vsbar up t2"><i class="tk" style="--w:${tp}%"><span>TikTok ${tp}%</span></i><i class="ig" style="--w:${100 - tp}%"><span>${100 - tp}% Instagram</span></i></div>
+      <div class="vsgrid up t3">
+        <div><b>${fmt(t.minutes / 60)} h</b><span>na TikToku · ${fmt(t.watch)} filmów · szczyt ${hhh(t.peakHour)}</span></div>
+        <div><b>${fmt(g.minutes / 60)} h</b><span>na Instagramie · ${fmt(g.watch)} filmów · szczyt ${hhh(g.peakHour)}</span></div>
+      </div>
+      ${S.bothCreators && S.bothCreators[0] ? `<div class="pill up t4">${at(S.bothCreators[0].u)} oglądasz i tu, i tu</div>` : ''}`));
+  }
+
   const LS = S.wt.longest;
   if (S.wt.method === 'gaps' && LS && LS.videos >= 10){
     L.push(slide('night', {b:null, e:2, boom:1}, 'SESJA', `
